@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+:root {
+  /* Planchette board theme tokens */
+  --color-wood:   #1a1008;   /* dark walnut background */
+  --color-brass:  #b8912a;   /* brass letters and fixtures */
+  --color-ember:  #c8520a;   /* warm ember accent */
+  --color-glow:   #f5c842;   /* glowing planchette cursor */
+  --color-surface: #221507;  /* slightly lighter wood for tiles */
+  --color-text:   #f0dba8;   /* warm parchment text */
+  --color-warning: #e53e3e;  /* face-lost and emergency red */
+}
