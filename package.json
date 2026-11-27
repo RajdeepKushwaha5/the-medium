@@ -12,6 +12,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource/atkinson-hyperlegible": "^5.3.0",
+    "@fontsource/cinzel": "^5.3.0",
+    "@fontsource/noto-sans-devanagari": "^5.3.0",
     "@mediapipe/tasks-vision": "^0.10.22",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

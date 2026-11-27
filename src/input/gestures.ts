@@ -61,8 +61,6 @@ export const MIN_DWELL_MS = 500
 export const MAX_DWELL_MS = 3000
 export const DEFAULT_GLANCE_MS = 600
 
-/** After a selection, the same tile waits this long before it can dwell again (R6.6). */
-export const REPEAT_LOCK_MS = 1500
 
 /**
  * Eyes closed longer than this are not a "long blink" selection. They are
@@ -91,16 +89,16 @@ interface DwellTimer {
 }
 
 /**
- * Times how long the cursor stays on one tile. After firing, the same tile
- * is locked until the cursor leaves it or REPEAT_LOCK_MS passes, so one look
- * never selects twice by accident, while a deliberate repeat (the second L
- * in HELLO) is still possible by holding on.
+ * Times how long the cursor stays on one tile. After firing, that tile is
+ * locked until the cursor leaves it (R6.6). There is deliberately no time
+ * based re-arm: a speaker who rests their head on one spot would otherwise
+ * make the board speak again and again on its own. A double letter (the LL
+ * in HELLO) is made by moving off the tile and back.
  */
 function createDwellTimer(): DwellTimer {
   let tile: string | null = null
   let startMs = 0
   let lockedTile: string | null = null
-  let lockedUntilMs = 0
 
   return {
     step(tileId, nowMs, holdMs) {
@@ -109,7 +107,7 @@ function createDwellTimer(): DwellTimer {
         tile = null
         return { fired: false, progress: 0 }
       }
-      if (tileId === lockedTile && nowMs < lockedUntilMs) {
+      if (tileId === lockedTile) {
         tile = null
         return { fired: false, progress: 0 }
       }
@@ -121,7 +119,6 @@ function createDwellTimer(): DwellTimer {
       if (progress < 1) return { fired: false, progress }
 
       lockedTile = tileId
-      lockedUntilMs = nowMs + REPEAT_LOCK_MS
       tile = null
       return { fired: true, progress: 1 }
     },

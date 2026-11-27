@@ -128,6 +128,8 @@ export class InputEngine {
 
   // Hover and scanning
   private hoveredEl: HTMLElement | null = null
+  /** A tile just clicked is ignored by dwell until the cursor leaves it, so one click never selects twice. */
+  private clickLock: string | null = null
   private scanTimer: number | null = null
   private scanIndex = -1
 
@@ -337,7 +339,7 @@ export class InputEngine {
         blinkLeft: raw.blinkLeft,
         blinkRight: raw.blinkRight,
         blinkClosedThreshold: this.closedThreshold,
-        hoveredTileId: hovered,
+        hoveredTileId: this.unlessClickLocked(hovered),
         timestampMs: ts,
       })
       progress = out.progress
@@ -372,7 +374,7 @@ export class InputEngine {
         blinkLeft: 0,
         blinkRight: 0,
         blinkClosedThreshold: 1,
-        hoveredTileId: hovered,
+        hoveredTileId: this.unlessClickLocked(hovered),
         timestampMs: ts,
       })
       progress = out.progress
@@ -387,7 +389,14 @@ export class InputEngine {
     this.mouseY = e.clientY
   }
 
+  private unlessClickLocked(hovered: string | null): string | null {
+    if (this.clickLock !== null && hovered !== this.clickLock) this.clickLock = null
+    return hovered === this.clickLock ? null : hovered
+  }
+
   private emitFrame(frame: EngineFrame): void {
+    // Tiles draw their own dwell bar from this variable, without re-rendering.
+    this.hoveredEl?.style.setProperty('--dwell', String(frame.progress))
     for (const fn of this.frameListeners) fn(frame)
   }
 
@@ -411,8 +420,9 @@ export class InputEngine {
     const currentId = this.hoveredEl?.isConnected ? this.hoveredEl.dataset.tileId ?? null : null
     const rect = this.hoveredEl?.isConnected ? this.hoveredEl.getBoundingClientRect() : null
     const id = stickyHover(rawId, currentId, rect, px, py)
-    if (id === null) this.hoveredEl = null
-    else if (id === rawId) this.hoveredEl = hit
+    const nextEl = id === null ? null : id === rawId ? hit : this.hoveredEl
+    if (nextEl !== this.hoveredEl) this.hoveredEl?.style.removeProperty('--dwell')
+    this.hoveredEl = nextEl
     this.patch({ hoveredTileId: id })
     return id
   }
@@ -424,6 +434,7 @@ export class InputEngine {
   /** Selects a tile. Used by gestures, clicks, keys and the scanner, so feedback is identical. */
   select(tileId: string, via: SelectVia): void {
     if (this.snapshot.emergency) return
+    if (via === 'click') this.clickLock = tileId
     if (this.options.chime) playSelectChime()
     for (const fn of this.selectListeners) fn(tileId, via)
   }

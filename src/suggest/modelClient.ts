@@ -12,12 +12,16 @@ import { cleanReplies, type SuggestRequest } from '../../shared/suggestSchema.ts
 export const AI_TIMEOUT_MS = 6000
 const ENDPOINT = '/api/suggest'
 
+/** Set when the server says suggestions are not configured, so the board stops asking this session. */
+let notConfigured = false
+
 export async function fetchAiReplies(
   request: SuggestRequest,
   fetchFn: typeof fetch = fetch,
   timeoutMs: number = AI_TIMEOUT_MS,
 ): Promise<string[] | null> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return null
+  if (notConfigured) return null
 
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
@@ -28,6 +32,7 @@ export async function fetchAiReplies(
       body: JSON.stringify(request),
       signal: controller.signal,
     })
+    if (res.status === 503) notConfigured = true
     if (!res.ok) return null
     const body: unknown = await res.json()
     const replies = cleanReplies((body as { replies?: unknown } | null)?.replies)

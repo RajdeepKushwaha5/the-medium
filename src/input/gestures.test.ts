@@ -5,7 +5,6 @@ import {
   createGlanceGesture,
   createGesture,
   stickyHover,
-  REPEAT_LOCK_MS,
   LONG_BLINK_MAX_MS,
   STICKY_MARGIN_PX,
   type GestureInputState,
@@ -53,13 +52,9 @@ describe('dwell gesture', () => {
     expect(run(g, 0, 3000, { pointer: { x: 0.8, y: 0.8, frozen: true } })).toEqual([])
   })
 
-  it('does not select the same tile twice from one look, but allows a deliberate repeat', () => {
+  it('never selects again while the pointer rests on the same tile', () => {
     const g = createDwellGesture(1000)
-    const picks = run(g, 0, 1000 + REPEAT_LOCK_MS + 1200)
-    expect(picks).toEqual(['a', 'a'])
-    // The second pick only comes after the lock plus a full dwell.
-    const g2 = createDwellGesture(1000)
-    expect(run(g2, 0, 1000 + REPEAT_LOCK_MS)).toEqual(['a'])
+    expect(run(g, 0, 20_000)).toEqual(['a'])
   })
 
   it('allows the same tile again right away after the cursor leaves and returns', () => {
