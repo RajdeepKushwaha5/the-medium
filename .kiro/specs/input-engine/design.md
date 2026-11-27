@@ -16,7 +16,7 @@ Camera (getUserMedia)
   Extracts yaw + pitch from the 3x3 ROTATION part of
   facialTransformationMatrixes[0].data (not column 3, which is translation).
   Reads eyeBlinkLeft, eyeBlinkRight from blendshapes.
-  Swaps left/right to correct mirrored preview.
+  No left/right swap: the tracker sees raw, unmirrored video.
   Emits: RawInputFrame { yaw, pitch, blinkLeft, blinkRight, faceLost }
         |
         v
@@ -83,8 +83,8 @@ The MediaPipe WASM files and `face_landmarker.task` model are served from `publi
 interface RawInputFrame {
   yaw: number;         // degrees, from transformation matrix
   pitch: number;       // degrees, from transformation matrix
-  blinkLeft: number;   // 0.0 to 1.0, after mirror swap
-  blinkRight: number;  // 0.0 to 1.0, after mirror swap
+  blinkLeft: number;   // 0.0 to 1.0, subject's left eye
+  blinkRight: number;  // 0.0 to 1.0, subject's right eye
   faceLost: boolean;
   timestampMs: number;
 }

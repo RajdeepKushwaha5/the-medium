@@ -11,7 +11,7 @@
   - `runningMode: "VIDEO"` with a `requestAnimationFrame` loop.
   - Head yaw and pitch from `facialTransformationMatrixes` (4x4 matrix, `outputFacialTransformationMatrixes: true`).
   - Blink from blendshapes `eyeBlinkLeft` and `eyeBlinkRight` (`outputFaceBlendshapes: true`).
-  - The camera preview is mirrored, so `eyeBlinkLeft` and `eyeBlinkRight` are swapped (or averaged) before use.
+  - Only the on screen preview is mirrored (CSS). The tracker reads raw video and MediaPipe labels eyes from the subject's point of view, so `eyeBlinkLeft` and `eyeBlinkRight` are used as they are.
   - A Web Worker is a later optimisation, considered only if the debug overlay shows sustained fps below 24.
   - Video never leaves the device; no frames are uploaded.
 

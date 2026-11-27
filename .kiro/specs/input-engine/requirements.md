@@ -44,7 +44,7 @@
 
 **R4.1** WHEN a FaceLandmarker result contains `faceBlendshapes`, THE SYSTEM SHALL read `eyeBlinkLeft` and `eyeBlinkRight` scores.
 
-**R4.2** WHEN the camera preview is mirrored (the default), THE SYSTEM SHALL swap `eyeBlinkLeft` and `eyeBlinkRight` before passing scores downstream, so left and right correspond to the subject's face.
+**R4.2** WHEN reading blink scores, THE SYSTEM SHALL use `eyeBlinkLeft` and `eyeBlinkRight` as they are. Only the on screen preview is mirrored (CSS); the tracker reads the raw video and MediaPipe already labels eyes from the subject's point of view.
 
 **R4.4** WHEN deciding whether an eye is closed, THE SYSTEM SHALL compare the score against the speaker's calibrated threshold, not a fixed 0.5, because drooping eyelids (common in ALS) raise the open eye score.
 
@@ -114,7 +114,7 @@
 
 ## R9. Debug overlay
 
-**R9.1** WHEN the debug overlay is toggled on (via a keyboard shortcut or settings flag), THE SYSTEM SHALL display a non-intrusive overlay showing: current fps, filtered yaw, filtered pitch, raw and swapped blink scores for each eye, active selection mode, and face-lost status.
+**R9.1** WHEN the debug overlay is toggled on (via a keyboard shortcut or settings flag), THE SYSTEM SHALL display a non-intrusive overlay showing: current fps, filtered yaw, filtered pitch, blink scores for each eye, active selection mode, and face-lost status.
 
 **R9.2** WHEN fps drops below 24 and is sustained for more than 2 seconds, THE SYSTEM SHALL highlight the fps value in the overlay as a warning.
 

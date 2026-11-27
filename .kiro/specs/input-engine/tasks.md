@@ -42,16 +42,16 @@ Covers: R2.1, R2.2, R2.3, R2.4.
 
 ---
 
-## Task 4: Head pose and blink extraction with mirror swap (R3.1, R4.1, R4.2, R4.3)
+## Task 4: Head pose and blink extraction (R3.1, R4.1, R4.2, R4.3)
 
 Covers: R3.1, R4.1, R4.2, R4.3.
 
 - Implement `src/input/faceTracking.ts`.
 - Extract yaw and pitch from the 3x3 rotation part of `facialTransformationMatrixes[0].data` using the formulas in design.md (confirm element order with Context7 first). Negate yaw for the mirrored preview.
 - Read `eyeBlinkLeft` and `eyeBlinkRight` from `faceBlendshapes[0].categories`.
-- Swap left and right scores to correct the mirrored preview.
+- Use the left and right scores as labelled (no swap; only the preview is mirrored).
 - Emit `RawInputFrame` on every frame; set `faceLost: true` when no face is returned.
-- Vitest: build rotation matrices from known yaw and pitch and check the extracted angles and signs; test that left/right scores are swapped.
+- Vitest: build rotation matrices from known yaw and pitch and check the extracted angles and signs; test that left/right scores keep their labels.
 
 ---
 

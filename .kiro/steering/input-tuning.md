@@ -14,7 +14,7 @@ fileMatchPattern: 'src/input/**'
 - Ignore head pose within a small radius (about 5 percent of the calibrated range) of the neutral point so tremor and breathing do not drift the cursor.
 
 ## Blink thresholds
-- A blink is scored from the blendshape value (after left/right swap for the mirrored preview). Typical values: eye "closed" above 0.5, deliberate long blink above 0.5 held for 400 ms or more.
+- A blink is scored from the blendshape value (labels used as they are, no swap). Typical values: eye "closed" above 0.5, deliberate long blink above 0.5 held for 400 ms or more.
 - Calibration must capture the speaker's natural blink duration and set the long-blink hold time to at least 1.5x their natural blink.
 
 ## Tuning rules

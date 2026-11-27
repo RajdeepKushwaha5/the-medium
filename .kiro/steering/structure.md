@@ -19,7 +19,7 @@ planchette/
 │   │
 │   ├── input/
 │   │   ├── camera.ts         # Camera stream acquisition; initialises FaceLandmarker on the main thread with GPU delegate.
-│   │   ├── faceTracking.ts   # Runs the rAF loop; extracts head yaw and pitch from the transformation matrix; swaps or averages eyeBlinkLeft and eyeBlinkRight to correct for mirrored preview; emits normalised pose and blink events.
+│   │   ├── faceTracking.ts   # Runs the rAF loop; extracts head yaw and pitch from the transformation matrix; reads eyeBlinkLeft and eyeBlinkRight as labelled; emits normalised pose and blink events.
 │   │   ├── pointer.ts        # Smoothing, dead-zone, and range scaling; maps head pose to cursor position.
 │   │   ├── gestures.ts       # Dwell timer, long-blink detector, two-step glance mode, emergency gesture.
 │   │   └── calibration.ts    # 5-point calibration flow; persists head range and blink threshold to profile.
