@@ -61,10 +61,9 @@ export default function CameraPermission({ onGranted }: Props): React.JSX.Elemen
 
   return (
     <div
-      className="min-h-screen flex flex-col items-center justify-center gap-8 px-6 py-12"
-      style={{ background: 'var(--color-wood)', color: 'var(--color-text)' }}
+      className="wood text-parchment min-h-screen flex flex-col items-center justify-center gap-8 px-6 py-12"
     >
-      <h1 className="text-3xl font-bold" style={{ color: 'var(--color-brass)' }}>
+      <h1 className="engraved text-3xl md:text-4xl">
         Planchette needs your camera
       </h1>
 

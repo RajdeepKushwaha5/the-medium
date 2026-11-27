@@ -34,6 +34,10 @@ export default function App() {
     })
   }, [settings.mode, settings.dwellMs, settings.scanMs, settings.emergencyTrigger, settings.chime])
 
+  useEffect(() => {
+    engine.setEmergencyArmed(screen === 'board')
+  }, [screen])
+
   // Browsers only allow sound after a gesture; the first click unlocks the alarm for later.
   useEffect(() => {
     const unlock = (): void => unlockAudio()
@@ -116,12 +120,22 @@ export default function App() {
     content = <Landing onStartCamera={() => setScreen('camera')} onStartMouse={startMouse} />
   } else if (screen === 'camera') {
     content = (
-      <CameraPermission
-        onGranted={(stream) => {
-          void engine.startCamera(stream)
-          setScreen('loading')
-        }}
-      />
+      <>
+        <CameraPermission
+          onGranted={(stream) => {
+            void engine.startCamera(stream)
+            setScreen('loading')
+          }}
+        />
+        <div className="fixed inset-x-0 bottom-6 flex justify-center gap-3">
+          <button type="button" onClick={() => setScreen('landing')} className="rounded-full border border-brass-700 px-5 py-2.5 text-parchment/80">
+            Back
+          </button>
+          <button type="button" onClick={startMouse} className="rounded-full border border-brass-500 px-5 py-2.5 text-brass-300">
+            Use the mouse instead
+          </button>
+        </div>
+      </>
     )
   } else if (screen === 'loading') {
     content =

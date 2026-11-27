@@ -110,6 +110,7 @@ export class InputEngine {
   private longBlinkHoldMs = DEFAULT_LONG_BLINK_HOLD_MS
   private gesture: SelectionGesture = createGesture('dwell')
   private readonly emergency = createEmergencyDetector('lookUp')
+  private emergencyArmed = false
 
   // Camera
   private video: HTMLVideoElement | null = null
@@ -346,8 +347,9 @@ export class InputEngine {
       if (out.event) this.select(out.event.tileId, out.event.gestureType)
     }
 
+    // Not armed during calibration, where "point at the top dot and hold" would look like the gesture.
     const em = this.emergency.onFrame({
-      faceLost: raw.faceLost,
+      faceLost: raw.faceLost || !this.emergencyArmed,
       projectedY: projectPose(raw.yaw, raw.pitch, this.calibration).y,
       blinkLeft: raw.blinkLeft,
       blinkRight: raw.blinkRight,
@@ -489,6 +491,12 @@ export class InputEngine {
   // -------------------------------------------------------------------------
   // Emergency
   // -------------------------------------------------------------------------
+
+  /** The emergency gesture only listens while the board is open. The help tile always works. */
+  setEmergencyArmed(armed: boolean): void {
+    this.emergencyArmed = armed
+    this.emergency.reset()
+  }
 
   triggerEmergency(): void {
     if (this.snapshot.emergency) return

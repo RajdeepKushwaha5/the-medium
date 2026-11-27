@@ -317,10 +317,9 @@ export default function CalibrationFlow({ poseSource, onComplete, onSkip }: Prop
   if (step === 'positioning') {
     return (
       <div
-        className="min-h-screen flex flex-col items-center justify-center gap-6 p-8"
-        style={{ background: 'var(--color-wood)', color: 'var(--color-text)' }}
+        className="wood text-parchment min-h-screen flex flex-col items-center justify-center gap-6 p-8"
       >
-        <h1 className="text-2xl font-bold" style={{ color: 'var(--color-brass)' }}>
+        <h1 className="engraved text-2xl md:text-4xl">
           Camera positioning
         </h1>
 
@@ -366,8 +365,7 @@ export default function CalibrationFlow({ poseSource, onComplete, onSkip }: Prop
   if (step === 'dot' && dotPos && currentDotId) {
     return (
       <div
-        className="min-h-screen relative"
-        style={{ background: 'var(--color-wood)', color: 'var(--color-text)' }}
+        className="wood text-parchment min-h-screen relative"
       >
         <p className="absolute top-4 left-0 right-0 text-center">
           Point your head at the glowing dot and hold still
@@ -407,10 +405,9 @@ export default function CalibrationFlow({ poseSource, onComplete, onSkip }: Prop
   if (step === 'summary' && result) {
     return (
       <div
-        className="min-h-screen flex flex-col items-center justify-center gap-6 p-8"
-        style={{ background: 'var(--color-wood)', color: 'var(--color-text)' }}
+        className="wood text-parchment min-h-screen flex flex-col items-center justify-center gap-6 p-8"
       >
-        <h1 className="text-2xl font-bold" style={{ color: 'var(--color-brass)' }}>
+        <h1 className="engraved text-2xl md:text-4xl">
           Calibration complete
         </h1>
         <ul className="text-sm flex flex-col gap-1">
