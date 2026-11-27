@@ -133,6 +133,16 @@ Adding a new gesture: implement `SelectionGesture`, register it in the gesture m
 
 ---
 
+## Pose to cursor mapping (direction comes from calibration)
+
+The cursor position is interpolated between the poses recorded at the calibration dots, not from a hard coded sign:
+
+- x = (yaw - yawLeft) / (yawRight - yawLeft), where yawLeft and yawRight are the means of the two left and two right dots
+- y = (pitch - pitchTop) / (pitchBottom - pitchTop), same idea with the top and bottom dots
+- clamp both to 0..1
+
+So if the matrix sign convention is ever wrong, calibration still maps "head toward the right dots" to "cursor right". The default range used before calibration is checked once with a real webcam on /lab.
+
 ## One Euro filter
 
 Applied per axis (yaw, pitch) independently.
