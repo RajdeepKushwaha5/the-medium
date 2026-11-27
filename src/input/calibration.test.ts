@@ -123,7 +123,7 @@ describe('computePointerCalibration', () => {
 // computeBlinkCalibration
 // ---------------------------------------------------------------------------
 
-describe('computeBlinkCalibration – enough blinks', () => {
+describe('computeBlinkCalibration: enough blinks', () => {
   const blinks: BlinkObservation[] = [
     { durationMs: 120 },
     { durationMs: 140 },
@@ -173,7 +173,7 @@ describe('computeBlinkCalibration – enough blinks', () => {
   })
 })
 
-describe('computeBlinkCalibration – fewer than 3 blinks (safe defaults)', () => {
+describe('computeBlinkCalibration: fewer than 3 blinks (safe defaults)', () => {
   it('uses defaults when 0 blinks observed', () => {
     const result = computeBlinkCalibration([], [])
     expect(result.longBlinkThresholdMs).toBe(DEFAULT_LONG_BLINK_HOLD_MS)

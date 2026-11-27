@@ -135,7 +135,7 @@ export default function CalibrationFlow({ poseSource, onComplete, onSkip }: Prop
   const dotPos = currentDotId ? DOT_POSITIONS[currentDotId] : undefined
 
   // ---------------------------------------------------------------------------
-  // R5.0: Positioning step rAF — updates hint from live video
+  // R5.0: Positioning step rAF: updates hint from live video
   // ---------------------------------------------------------------------------
 
   useEffect(() => {
@@ -158,7 +158,7 @@ export default function CalibrationFlow({ poseSource, onComplete, onSkip }: Prop
   }, [step, poseSource])
 
   // ---------------------------------------------------------------------------
-  // rAF loop — runs during 'dot' step
+  // rAF loop: runs during 'dot' step
   // ---------------------------------------------------------------------------
 
   const rafRef = useRef<number | null>(null)

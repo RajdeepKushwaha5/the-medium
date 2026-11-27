@@ -28,7 +28,7 @@ function buildColumnMajorMatrix(yawDeg: number, pitchDeg: number): number[] {
   m[4] = sy * sp; m[5] = cp; m[6] = cy * sp; m[7] = 0
   // Column 2
   m[8] = sy * cp; m[9] = -sp; m[10] = cy * cp; m[11] = 0
-  // Column 3 (translation – not used for rotation)
+  // Column 3 (translation: not used for rotation)
   m[12] = 0; m[13] = 0; m[14] = 0; m[15] = 1
   return m
 }
