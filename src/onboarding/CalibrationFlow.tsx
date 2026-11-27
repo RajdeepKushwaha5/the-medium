@@ -2,9 +2,9 @@
  * CalibrationFlow.tsx
  * Five-point calibration UI.
  *
- * Covers R5.0 (positioning step), R5.1 (5-dot sequence), R5.6 (summary/accept/redo).
- * The actual pose recording and blink observation happen in calibration.ts;
- * this component drives the sequence and collects samples from the input engine.
+ * Covers R5.0 (positioning step with mirrored preview, face guide, hints),
+ * R5.1 (5-dot sequence), R5.6 (summary/accept/redo with usability check).
+ * Pose recording and blink observation live in calibration.ts.
  */
 
 import { useState, useEffect, useRef, useCallback } from 'react'
@@ -15,33 +15,52 @@ import {
   isCalibrationUsable,
   assembleCalibrationData,
   createBlinkObserver,
+  computePositioningHint,
   type DotId,
   type DotPoses,
   type PoseSample,
 } from '@/input/calibration.ts'
 import { saveCalibration, type CalibrationData } from '@/profile/profile.ts'
+import { CALIBRATION_DOT_INSET } from '@/input/pointer.ts'
 
 // ---------------------------------------------------------------------------
 // Dot positions on screen (percentage of container)
 // ---------------------------------------------------------------------------
 
+// Must match the inset the pointer mapping assumes.
+const NEAR = CALIBRATION_DOT_INSET * 100
+const FAR = 100 - NEAR
 const DOT_POSITIONS: Record<DotId, { x: number; y: number }> = {
   centre:      { x: 50, y: 50 },
-  topLeft:     { x: 15, y: 15 },
-  topRight:    { x: 85, y: 15 },
-  bottomLeft:  { x: 15, y: 85 },
-  bottomRight: { x: 85, y: 85 },
+  topLeft:     { x: NEAR, y: NEAR },
+  topRight:    { x: FAR, y: NEAR },
+  bottomLeft:  { x: NEAR, y: FAR },
+  bottomRight: { x: FAR, y: FAR },
 }
 
 // ---------------------------------------------------------------------------
 // Props
 // ---------------------------------------------------------------------------
 
+export interface FaceInfo {
+  /** True when no face was found this frame. */
+  faceLost: boolean
+  /** Face bounding box width as a fraction of the video frame width (0-1). 0 when face lost. */
+  faceWidthFraction: number
+}
+
 export interface PoseSource {
   /** Current head pose from the input engine. */
   getPose: () => PoseSample & { faceLost: boolean }
   /** Current blink scores (0-1) for each eye. */
   getBlinks: () => { blinkLeft: number; blinkRight: number }
+  /**
+   * The live camera HTMLVideoElement. The preview mirrors it with CSS.
+   * Optional: when absent the camera preview is hidden (useful in tests).
+   */
+  videoEl?: HTMLVideoElement | null
+  /** Face size fraction and face-lost status, updated every frame. */
+  getFaceInfo: () => FaceInfo
 }
 
 interface Props {
@@ -57,6 +76,32 @@ interface Props {
 type Step = 'positioning' | 'dot' | 'summary'
 
 // ---------------------------------------------------------------------------
+// Measure frame brightness from the video element using an off-screen canvas.
+// Returns a 0-1 mean luma estimate.
+// ---------------------------------------------------------------------------
+
+function measureBrightness(video: HTMLVideoElement): number {
+  try {
+    const canvas = document.createElement('canvas')
+    // Sample at low resolution for speed
+    canvas.width = 32
+    canvas.height = 24
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return 1
+    ctx.drawImage(video, 0, 0, 32, 24)
+    const data = ctx.getImageData(0, 0, 32, 24).data
+    let sum = 0
+    for (let i = 0; i < data.length; i += 4) {
+      // Rec.601 luma approximation
+      sum += ((data[i] ?? 0) * 299 + (data[i + 1] ?? 0) * 587 + (data[i + 2] ?? 0) * 114) / 1000
+    }
+    return sum / (data.length / 4) / 255
+  } catch {
+    return 1 // canvas may throw in some security contexts
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
 
@@ -65,26 +110,52 @@ export default function CalibrationFlow({ poseSource, onComplete, onSkip }: Prop
   const [dotIndex, setDotIndex] = useState(0)
   const [dotPoses, setDotPoses] = useState<Partial<DotPoses>>({})
   const [stable, setStable] = useState(false)
-  const [progress, setProgress] = useState(0) // 0-100 for progress ring
+  const [progress, setProgress] = useState(0)
 
-  // Passive blink / open-eye observation (runs throughout calibration)
+  // R5.0 hint state
+  const [hint, setHint] = useState('')
+  const positioningRafRef = useRef<number | null>(null)
+
+  // Passive blink / open-eye observation
   const blinkObserverRef = useRef(createBlinkObserver())
   const openEyeScoresRef = useRef<number[]>([])
 
   // Rolling pose sample buffer for stability detection
   const sampleBufferRef = useRef<PoseSample[]>([])
 
-  // Same data as dotPoses, readable inside the rAF loop without a stale closure
+  // Stale-closure-safe reference to dotPoses
   const dotPosesRef = useRef<Partial<DotPoses>>({})
 
-  // Assembled result for the summary step
   const [result, setResult] = useState<CalibrationData | null>(null)
 
-  // Face guide hints for the positioning step
-  const [hint, setHint] = useState('')
+  const videoRef = useRef<HTMLVideoElement | null>(poseSource.videoEl ?? null)
+  useEffect(() => { videoRef.current = poseSource.videoEl ?? null }, [poseSource.videoEl])
 
   const currentDotId: DotId | undefined = DOT_SEQUENCE[dotIndex]
   const dotPos = currentDotId ? DOT_POSITIONS[currentDotId] : undefined
+
+  // ---------------------------------------------------------------------------
+  // R5.0: Positioning step rAF — updates hint from live video
+  // ---------------------------------------------------------------------------
+
+  useEffect(() => {
+    if (step !== 'positioning') return
+
+    function tick(): void {
+      const { faceLost, faceWidthFraction } = poseSource.getFaceInfo()
+      const video = videoRef.current
+      const brightness = video && video.readyState >= 2
+        ? measureBrightness(video)
+        : 1
+      setHint(computePositioningHint(faceLost, faceWidthFraction, brightness))
+      positioningRafRef.current = requestAnimationFrame(tick)
+    }
+
+    positioningRafRef.current = requestAnimationFrame(tick)
+    return () => {
+      if (positioningRafRef.current !== null) cancelAnimationFrame(positioningRafRef.current)
+    }
+  }, [step, poseSource])
 
   // ---------------------------------------------------------------------------
   // rAF loop — runs during 'dot' step
@@ -97,19 +168,15 @@ export default function CalibrationFlow({ poseSource, onComplete, onSkip }: Prop
     const { faceLost, yaw, pitch } = poseSource.getPose()
     const { blinkLeft, blinkRight } = poseSource.getBlinks()
 
-    // Passive blink observation: collect open-eye baseline + blink durations
     if (!faceLost) {
       openEyeScoresRef.current.push(Math.min(blinkLeft, blinkRight))
       blinkObserverRef.current.onFrame(blinkLeft, blinkRight, performance.now())
       sampleBufferRef.current.push({ yaw, pitch })
-      // Keep buffer bounded
       if (sampleBufferRef.current.length > 120) {
         sampleBufferRef.current = sampleBufferRef.current.slice(-120)
       }
     }
 
-    // A corner dot only counts after the head has actually turned toward it;
-    // otherwise someone resting at the centre would record every dot there.
     const centre = dotPosesRef.current.centre
     const movedEnough =
       currentDotId === 'centre' || !centre || isFarFromCentre({ yaw, pitch }, centre)
@@ -125,25 +192,19 @@ export default function CalibrationFlow({ poseSource, onComplete, onSkip }: Prop
       dwellStartRef.current = null
       setProgress(0)
     } else {
-      if (dwellStartRef.current === null) {
-        dwellStartRef.current = performance.now()
-      }
+      if (dwellStartRef.current === null) dwellStartRef.current = performance.now()
       const elapsed = performance.now() - dwellStartRef.current
-      const pct = Math.min(100, (elapsed / 1000) * 100)
-      setProgress(pct)
+      setProgress(Math.min(100, (elapsed / 1000) * 100))
 
       if (elapsed >= 1000) {
-        // Record the dot
         const recentSamples = sampleBufferRef.current.slice(-30)
-        const avgYaw =
-          recentSamples.reduce((s, p) => s + p.yaw, 0) / recentSamples.length
-        const avgPitch =
-          recentSamples.reduce((s, p) => s + p.pitch, 0) / recentSamples.length
+        const avgYaw = recentSamples.reduce((s, p) => s + p.yaw, 0) / recentSamples.length
+        const avgPitch = recentSamples.reduce((s, p) => s + p.pitch, 0) / recentSamples.length
 
         const dotId = DOT_SEQUENCE[dotIndex]
         if (dotId) {
           dotPosesRef.current = { ...dotPosesRef.current, [dotId]: { yaw: avgYaw, pitch: avgPitch } }
-          setDotPoses(dotPosesRef.current)
+          setDotPoses({ ...dotPosesRef.current })
         }
 
         dwellStartRef.current = null
@@ -154,10 +215,10 @@ export default function CalibrationFlow({ poseSource, onComplete, onSkip }: Prop
         if (dotIndex < DOT_SEQUENCE.length - 1) {
           setDotIndex((i) => i + 1)
         } else {
-          // All dots recorded — build result
           if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
           rafRef.current = null
           setStep('summary')
+          return
         }
       }
     }
@@ -189,23 +250,6 @@ export default function CalibrationFlow({ poseSource, onComplete, onSkip }: Prop
   }, [step, dotPoses])
 
   // ---------------------------------------------------------------------------
-  // Positioning step: show face guide hints
-  // ---------------------------------------------------------------------------
-
-  useEffect(() => {
-    if (step !== 'positioning') return
-    const interval = setInterval(() => {
-      const { faceLost } = poseSource.getPose()
-      if (faceLost) {
-        setHint('Face the screen and move a little closer')
-      } else {
-        setHint('Face detected. Tap "Start" when you are ready.')
-      }
-    }, 500)
-    return () => clearInterval(interval)
-  }, [step, poseSource])
-
-  // ---------------------------------------------------------------------------
   // Accept / save
   // ---------------------------------------------------------------------------
 
@@ -214,7 +258,6 @@ export default function CalibrationFlow({ poseSource, onComplete, onSkip }: Prop
     try {
       await saveCalibration(result)
     } catch (err) {
-      // Storage can be blocked (private mode). Still use the calibration for this session.
       console.warn('[planchette] could not save calibration:', err)
     }
     onComplete(result)
@@ -223,7 +266,52 @@ export default function CalibrationFlow({ poseSource, onComplete, onSkip }: Prop
   const usable = result ? isCalibrationUsable(result.pointer) : false
 
   // ---------------------------------------------------------------------------
-  // Render
+  // Render helpers
+  // ---------------------------------------------------------------------------
+
+  const previewPanel = (
+    <div
+      aria-label="Camera preview"
+      style={{
+        width: 240,
+        height: 180,
+        position: 'relative',
+        borderRadius: 8,
+        overflow: 'hidden',
+        border: '2px solid var(--color-brass)',
+        background: '#000',
+      }}
+    >
+      {poseSource.videoEl && (
+        <video
+          ref={(el) => { if (el) el.srcObject = poseSource.videoEl?.srcObject ?? null }}
+          autoPlay
+          playsInline
+          muted
+          aria-hidden="true"
+          style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)' }}
+        />
+      )}
+      {/* Face guide oval */}
+      <svg
+        aria-hidden="true"
+        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
+        viewBox="0 0 240 180"
+      >
+        <ellipse
+          cx="120" cy="90" rx="60" ry="75"
+          fill="none"
+          stroke="var(--color-brass)"
+          strokeWidth="2"
+          strokeDasharray="6 4"
+          opacity="0.7"
+        />
+      </svg>
+    </div>
+  )
+
+  // ---------------------------------------------------------------------------
+  // Positioning step
   // ---------------------------------------------------------------------------
 
   if (step === 'positioning') {
@@ -235,8 +323,19 @@ export default function CalibrationFlow({ poseSource, onComplete, onSkip }: Prop
         <h1 className="text-2xl font-bold" style={{ color: 'var(--color-brass)' }}>
           Camera positioning
         </h1>
-        <p className="max-w-sm text-center">{hint || 'Checking camera…'}</p>
-        <div className="flex gap-4 mt-4">
+
+        {previewPanel}
+
+        <p
+          role="status"
+          aria-live="polite"
+          className="max-w-xs text-center"
+          style={{ minHeight: '1.5em' }}
+        >
+          {hint || 'Starting camera…'}
+        </p>
+
+        <div className="flex gap-4 mt-2">
           <button
             type="button"
             className="px-6 py-3 rounded-lg font-semibold"
@@ -260,6 +359,10 @@ export default function CalibrationFlow({ poseSource, onComplete, onSkip }: Prop
     )
   }
 
+  // ---------------------------------------------------------------------------
+  // Dot step
+  // ---------------------------------------------------------------------------
+
   if (step === 'dot' && dotPos && currentDotId) {
     return (
       <div
@@ -268,10 +371,9 @@ export default function CalibrationFlow({ poseSource, onComplete, onSkip }: Prop
       >
         <p className="absolute top-4 left-0 right-0 text-center">
           Point your head at the glowing dot and hold still
-          {' '}({dotIndex + 1} / {DOT_SEQUENCE.length})
+          {' '}({dotIndex + 1}&nbsp;/&nbsp;{DOT_SEQUENCE.length})
         </p>
 
-        {/* Glowing dot */}
         <div
           role="img"
           aria-label={`Calibration dot ${dotIndex + 1} of ${DOT_SEQUENCE.length}`}
@@ -289,17 +391,18 @@ export default function CalibrationFlow({ poseSource, onComplete, onSkip }: Prop
           }}
         />
 
-        {/* Progress ring hint */}
         {stable && (
-          <p
-            style={{ position: 'absolute', left: '50%', bottom: '10%', transform: 'translateX(-50%)' }}
-          >
+          <p style={{ position: 'absolute', left: '50%', bottom: '10%', transform: 'translateX(-50%)' }}>
             Hold still… {Math.round(progress)}%
           </p>
         )}
       </div>
     )
   }
+
+  // ---------------------------------------------------------------------------
+  // Summary step
+  // ---------------------------------------------------------------------------
 
   if (step === 'summary' && result) {
     return (
@@ -313,7 +416,7 @@ export default function CalibrationFlow({ poseSource, onComplete, onSkip }: Prop
         <ul className="text-sm flex flex-col gap-1">
           <li>Yaw range: {result.pointer.yawLeft.toFixed(1)}° to {result.pointer.yawRight.toFixed(1)}°</li>
           <li>Pitch range: {result.pointer.pitchTop.toFixed(1)}° to {result.pointer.pitchBottom.toFixed(1)}°</li>
-          <li>Long-blink hold: {result.longBlinkThresholdMs} ms</li>
+          <li>Long-blink hold: {result.longBlinkThresholdMs}&nbsp;ms</li>
           <li>Closed threshold: {result.blinkClosedThreshold.toFixed(2)}</li>
         </ul>
         {!usable && (
@@ -324,7 +427,7 @@ export default function CalibrationFlow({ poseSource, onComplete, onSkip }: Prop
         <div className="flex gap-4 mt-4">
           <button
             type="button"
-            className="px-6 py-3 rounded-lg font-semibold"
+            className="px-6 py-3 rounded-lg font-semibold disabled:opacity-50"
             style={{ background: 'var(--color-brass)', color: 'var(--color-wood)', minWidth: 120, minHeight: 56 }}
             disabled={!usable}
             onClick={() => void handleAccept()}

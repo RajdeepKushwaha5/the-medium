@@ -4,6 +4,8 @@ import {
   OneEuroFilter,
   PointerEngine,
   mapToNormalisedCursor,
+  projectPose,
+  CALIBRATION_DOT_INSET,
   DEFAULT_CALIBRATION,
   type PointerCalibration,
 } from './pointer.ts'
@@ -88,24 +90,30 @@ describe('OneEuroFilter', () => {
 // ---------------------------------------------------------------------------
 
 describe('mapToNormalisedCursor', () => {
-  it('maps the left edge to x=0', () => {
+  it('maps the left dots to where the left dots were drawn', () => {
     const { x } = mapToNormalisedCursor(CAL.yawLeft, 0, CAL)
-    expect(x).toBeCloseTo(0)
+    expect(x).toBeCloseTo(CALIBRATION_DOT_INSET)
   })
 
-  it('maps the right edge to x=1', () => {
+  it('maps the right dots to where the right dots were drawn', () => {
     const { x } = mapToNormalisedCursor(CAL.yawRight, 0, CAL)
-    expect(x).toBeCloseTo(1)
+    expect(x).toBeCloseTo(1 - CALIBRATION_DOT_INSET)
   })
 
-  it('maps the top edge to y=0', () => {
+  it('maps the top dots to where the top dots were drawn', () => {
     const { y } = mapToNormalisedCursor(0, CAL.pitchTop, CAL)
-    expect(y).toBeCloseTo(0)
+    expect(y).toBeCloseTo(CALIBRATION_DOT_INSET)
   })
 
-  it('maps the bottom edge to y=1', () => {
+  it('maps the bottom dots to where the bottom dots were drawn', () => {
     const { y } = mapToNormalisedCursor(0, CAL.pitchBottom, CAL)
-    expect(y).toBeCloseTo(1)
+    expect(y).toBeCloseTo(1 - CALIBRATION_DOT_INSET)
+  })
+
+  it('projectPose keeps the overshoot beyond the screen edge', () => {
+    const range = CAL.pitchBottom - CAL.pitchTop
+    const { y } = projectPose(0, CAL.pitchTop - range, CAL)
+    expect(y).toBeLessThan(0)
   })
 
   it('maps the centre to x=0.5, y=0.5', () => {
@@ -124,9 +132,9 @@ describe('mapToNormalisedCursor', () => {
 
   it('handles inverted calibration (yawLeft > yawRight)', () => {
     const invertedCal: PointerCalibration = { ...CAL, yawLeft: 15, yawRight: -15 }
-    // With inverted cal, yaw=15 is the left edge → x=0
+    // With inverted cal, yaw=15 is where the left dots were drawn
     const { x } = mapToNormalisedCursor(15, 0, invertedCal)
-    expect(x).toBeCloseTo(0)
+    expect(x).toBeCloseTo(CALIBRATION_DOT_INSET)
   })
 })
 

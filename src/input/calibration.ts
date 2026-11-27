@@ -272,6 +272,27 @@ export function createBlinkObserver(): BlinkObserver {
   }
 }
 
+/** Below this fraction of the frame width the face is too small to track reliably. */
+export const MIN_FACE_WIDTH_FRACTION = 0.2
+
+/** Above this brightness (0-1 mean luma) the picture is comfortably usable. */
+export const MIN_BRIGHTNESS = 0.15
+
+/**
+ * R5.0 positioning hint. Priority: face lost, too small, too dark, otherwise ready.
+ * Returns the plain hint string shown under the preview.
+ */
+export function computePositioningHint(
+  faceLost: boolean,
+  faceWidthFraction: number,
+  brightness: number,
+): string {
+  if (faceLost) return 'Face the screen'
+  if (faceWidthFraction < MIN_FACE_WIDTH_FRACTION) return 'Move a little closer'
+  if (brightness < MIN_BRIGHTNESS) return 'More light please'
+  return 'Face detected. Tap "Start" when you are ready.'
+}
+
 // ---------------------------------------------------------------------------
 // Assemble full CalibrationData
 // ---------------------------------------------------------------------------

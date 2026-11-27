@@ -155,20 +155,42 @@ export class OneEuroFilter {
  * Maps filtered yaw and pitch to a normalised cursor position using the
  * calibration-defined direction: "head toward right dots → cursor right".
  */
+/**
+ * The calibration dots sit this far in from each screen edge, so the pose
+ * recorded at a left dot means "x = 0.15", not "x = 0". Shared with the
+ * calibration screen so the two can never drift apart.
+ */
+export const CALIBRATION_DOT_INSET = 0.15
+
+/**
+ * Unclamped projection of a pose onto the screen (0..1 inside, beyond it
+ * outside). The emergency "look up and hold" gesture needs the overshoot.
+ */
+export function projectPose(
+  yaw: number,
+  pitch: number,
+  cal: PointerCalibration,
+): { x: number; y: number } {
+  const span = 1 - 2 * CALIBRATION_DOT_INSET
+  const rangeX = cal.yawRight - cal.yawLeft
+  const rangeY = cal.pitchBottom - cal.pitchTop
+  const fx = rangeX === 0 ? 0.5 : (yaw - cal.yawLeft) / rangeX
+  const fy = rangeY === 0 ? 0.5 : (pitch - cal.pitchTop) / rangeY
+  return {
+    x: CALIBRATION_DOT_INSET + fx * span,
+    y: CALIBRATION_DOT_INSET + fy * span,
+  }
+}
+
 export function mapToNormalisedCursor(
   yaw: number,
   pitch: number,
   cal: PointerCalibration,
 ): { x: number; y: number } {
-  const rangeX = cal.yawRight - cal.yawLeft
-  const rangeY = cal.pitchBottom - cal.pitchTop
-
-  const rawX = rangeX === 0 ? 0.5 : (yaw - cal.yawLeft) / rangeX
-  const rawY = rangeY === 0 ? 0.5 : (pitch - cal.pitchTop) / rangeY
-
+  const { x, y } = projectPose(yaw, pitch, cal)
   return {
-    x: Math.max(0, Math.min(1, rawX)),
-    y: Math.max(0, Math.min(1, rawY)),
+    x: Math.max(0, Math.min(1, x)),
+    y: Math.max(0, Math.min(1, y)),
   }
 }
 

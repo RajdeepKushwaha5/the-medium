@@ -8,6 +8,9 @@ import {
   createBlinkObserver,
   isFarFromCentre,
   isCalibrationUsable,
+  computePositioningHint,
+  MIN_FACE_WIDTH_FRACTION,
+  MIN_BRIGHTNESS,
   MAX_CLOSED_THRESHOLD,
   DEFAULT_BLINK_CLOSED_THRESHOLD,
   DEFAULT_LONG_BLINK_HOLD_MS,
@@ -330,5 +333,37 @@ describe('assembleCalibrationData', () => {
     const data = assembleCalibrationData(makeDots(), [], [])
     expect(data.longBlinkThresholdMs).toBe(DEFAULT_LONG_BLINK_HOLD_MS)
     expect(data.blinkClosedThreshold).toBe(DEFAULT_BLINK_CLOSED_THRESHOLD)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// computePositioningHint (R5.0)
+// ---------------------------------------------------------------------------
+
+describe('computePositioningHint', () => {
+  const ok = { faceLost: false, faceWidthFraction: MIN_FACE_WIDTH_FRACTION + 0.1, brightness: MIN_BRIGHTNESS + 0.1 }
+
+  it('returns "Face the screen" when face is lost', () => {
+    expect(computePositioningHint(true, 0.5, 0.5)).toBe('Face the screen')
+  })
+
+  it('returns "Move a little closer" when face is too small', () => {
+    expect(computePositioningHint(false, MIN_FACE_WIDTH_FRACTION - 0.01, 0.5)).toMatch(/closer/i)
+  })
+
+  it('returns "More light please" when brightness is below threshold', () => {
+    expect(computePositioningHint(false, ok.faceWidthFraction, MIN_BRIGHTNESS - 0.01)).toMatch(/light/i)
+  })
+
+  it('returns a ready message when everything is fine', () => {
+    expect(computePositioningHint(false, ok.faceWidthFraction, ok.brightness)).toMatch(/ready/i)
+  })
+
+  it('prioritises face-lost over small face', () => {
+    expect(computePositioningHint(true, MIN_FACE_WIDTH_FRACTION - 0.1, 0.5)).toBe('Face the screen')
+  })
+
+  it('prioritises small face over low brightness', () => {
+    expect(computePositioningHint(false, MIN_FACE_WIDTH_FRACTION - 0.1, MIN_BRIGHTNESS - 0.1)).toMatch(/closer/i)
   })
 })
