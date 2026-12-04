@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Accessibility guard",
+      "trigger": "PostFileSave",
+      "description": "When src/app/theme.css or a file under src/board/ is saved, check contrast, target size, motion and naming rules from the accessibility and theme steering docs.",
+      "matcher": "(^|[\\\\/])src[\\\\/](app[\\\\/]theme\\.css|board[\\\\/].+)$",
+      "action": {
+        "type": "agent",
+        "prompt": "src/app/theme.css or a file under src/board/ was just saved (the saved path comes with the hook event). Read .kiro/steering/accessibility.md and .kiro/steering/theme.md, then check the saved file against them.\n\n1. Contrast, WCAG 2.2 AA. Read the CSS variables in src/app/theme.css and compute real ratios. Use relative luminance: linearise each sRGB channel c/255 with (c <= 0.03928 ? c/12.92 : ((c+0.055)/1.055)^2.4), L = 0.2126 R + 0.7152 G + 0.0722 B, ratio = (Llighter + 0.05) / (Ldarker + 0.05). You may run a one-off `node -e` to compute it. Do not create files. Check at least: --color-text and --color-parchment on --color-wood, --color-surface and the wood-* tokens; every --color-brass-* token on --color-wood and on wood-800 and wood-700; --color-wood on --color-brass (button text); --color-danger, --color-warning, --color-calm, --color-glow and --color-ember on wood. Normal text needs 4.5:1. Large text (24 px, or 18.66 px bold) and UI component boundaries or focus indicators need 3:1. For a file in src/board, also check the Tailwind colour classes it uses together (text-*, bg-*, border-*), blending any opacity such as text-parchment/80 over its background. Low tokens such as brass-700 used for text on wood are a red flag, so compute them.\n2. Target size. Every selectable element (Tile, buttons, nav items, anything with data-tile-id, onClick or role=button) must be at least 120 px in its smallest dimension, for example min-h-[120px] and min-w-[120px], or a clamp whose minimum is at least 120px. Flag anything smaller.\n3. Motion. Motion must stay calm: soft glows, no flicker, nothing flashing more than 3 times a second, no sudden full-screen changes outside the emergency overlay. Visual animations, transitions, glow pulses and background flicker must be disabled inside @media (prefers-reduced-motion: reduce). Pointer smoothing is input filtering, not animation, and stays on.\n4. Naming. Search the saved file, case-insensitive, for the trademark named in theme.md, spelled O u i j a. It must never appear in code, copy, comments or file names.\n\nReport every violation as: file:line, the exact token or class, the measured value and the required value. If everything passes, reply with one line listing the checks that ran. Do not edit files unless the user asks."
+      }
+    }
+  ]
+}

@@ -1,64 +1,168 @@
 # Project structure
 
+This file lists only files that exist today. The "Keep structure in sync" hook updates it when files under `src/` are created or deleted.
+
 ```
 planchette/
 ├── api/
-│   └── suggest.ts            # Serverless function: receives transcript + profile, calls Gemini, returns suggestions. Gemini API key lives here only.
+│   ├── suggest.ts              # Vercel function. Validates the request, calls Gemini, returns four short replies. Holds the API key and a per-IP rate limit.
+│   └── suggest.test.ts
+│
+├── shared/
+│   └── suggestSchema.ts        # Request/response contract for api/suggest, shared by browser and server. Text only, no DOM, no Node APIs.
 │
 ├── src/
+│   ├── main.tsx                # Mounts <App/> inside the ErrorBoundary.
 │   ├── app/
-│   │   ├── App.tsx           # Root component and route definitions.
-│   │   ├── routes.ts         # Route constants.
-│   │   └── theme.css         # Tailwind CSS variables for board theme tokens.
+│   │   ├── App.tsx             # Screen flow: landing, camera, loading, calibrate, board. Density gate, full screen on start, retry after a model error. Wires engine, settings panel, overlays.
+│   │   ├── Landing.tsx         # First screen: one Start button, roles, privacy line, talking dial. Figures only from landingFacts.ts, each with a source link. How it works, Private by design.
+│   │   ├── landingFacts.ts     # The landing figures with their source label and URL. shownFacts drops any entry without a source.
+│   │   ├── ErrorBoundary.tsx   # Crash screen (R18.1): the three texts, a warning icon and a 160 px Restart the board button.
+│   │   ├── routes.ts           # Route constants. Currently unused (App switches screens with state).
+│   │   ├── theme.css           # Tailwind v4 import, colour tokens, type scale, wood surface, tiles, motion and the one reduced motion block.
+│   │   ├── contrast.ts         # WCAG contrast helpers: hexToRgb, blend, contrastRatio. Pure.
+│   │   ├── density.ts          # densityFor(width, height), useDensity, CSS variables for pad, gap, strip, history and rail sizes.
+│   │   ├── fullscreen.ts       # Best effort full screen request, toggle and hook. Never throws.
+│   │   ├── WindowTooSmall.tsx  # Screen shown instead of the board when the window is under the supported minimum.
+│   │   ├── useFocusTrap.ts     # Keeps focus in a dialog, returns it to the opener, Escape closes.
+│   │   ├── App.flow.test.tsx   # The screen flow with a fake engine and a stub landing page.
+│   │   └── *.test.ts(x)        # contrast, theme (token and 50 contrast rows), noOpacityText, fonts, assets (dist), motion, density, fullscreen, WindowTooSmall, Landing, ErrorBoundary.
 │   │
 │   ├── onboarding/
-│   │   └── Onboarding.tsx    # First-run flow: camera permission, calibration entry point, profile creation.
+│   │   ├── CameraPermission.tsx # Pre-prompt and friendly camera errors with retry.
+│   │   └── CalibrationFlow.tsx  # Positioning preview and hints, 5-dot calibration, summary with accept or redo.
 │   │
 │   ├── settings/
-│   │   └── Settings.tsx      # Caregiver settings: selection mode, language, voice, profile editing.
+│   │   ├── SettingsPanel.tsx   # Caregiver panel: selection mode, dwell time, scan speed, language, voice, emergency trigger, speaker details.
+│   │   ├── store.ts            # Hooks over the profile for settings and speaker details (useSettings, useSpeaker, updateSettings, updateSpeaker). Saves nothing itself.
+│   │   ├── useListDraft.ts     # Text field state for a saved list: keeps a trailing comma while typing, saves the parsed list after a pause or on blur.
+│   │   └── *.test.tsx          # store, useListDraft, SettingsPanel speaker fields.
 │   │
 │   ├── input/
-│   │   ├── camera.ts         # Camera stream acquisition; initialises FaceLandmarker on the main thread with GPU delegate.
-│   │   ├── faceTracking.ts   # Runs the rAF loop; extracts head yaw and pitch from the transformation matrix; reads eyeBlinkLeft and eyeBlinkRight as labelled; emits normalised pose and blink events.
-│   │   ├── pointer.ts        # Smoothing, dead-zone, and range scaling; maps head pose to cursor position.
-│   │   ├── gestures.ts       # Dwell timer, long-blink detector, two-step glance mode, emergency gesture.
-│   │   └── calibration.ts    # 5-point calibration flow; persists head range and blink threshold to profile.
+│   │   ├── camera.ts               # getUserMedia and CameraError classification.
+│   │   ├── faceLandmarkerEngine.ts # FaceLandmarker init (GPU, CPU fallback) and the rAF detection loop. Pauses when the tab is hidden.
+│   │   ├── faceTracking.ts         # Result to RawInputFrame: yaw and pitch from the matrix, blink scores as labelled, face lost flag.
+│   │   ├── pointer.ts              # One Euro filter, dead band, calibrated pose to cursor mapping, PointerEngine.
+│   │   ├── gestures.ts             # SelectionGesture interface and the dwell, long blink, glance and switch gestures. Sticky hover.
+│   │   ├── calibration.ts          # Pure calibration logic: dot poses, blink observer, thresholds, usability checks, positioning hints.
+│   │   ├── inputEngine.ts          # The singleton engine store: camera or mouse source, hit testing, gestures, face lost handling, switch scanning, emergency detector.
+│   │   ├── useEngine.ts            # React hook over the engine snapshot.
+│   │   ├── brightness.ts           # Picture brightness for the calibration hint: measureBrightness and a sampler that runs only while subscribed.
+│   │   ├── calibrationSource.ts    # What calibration may ask the engine for: pose, blinks, positioning hint, live preview. No camera pixels leave src/input.
+│   │   ├── debugSnapshot.ts        # Display ready debug numbers from the engine frame, and the sustained low fps tracker.
+│   │   ├── useDebug.ts             # useDebugSnapshot(enabled): subscribes only while the debug setting is on.
+│   │   └── *.test.ts(x)            # brightness, calibration, calibrationSource, camera, debugSnapshot, faceLandmarkerEngine, faceTracking, gestures, inputEngine.preview, inputEngine.overlay, pointer, useDebug.
 │   │
 │   ├── board/
-│   │   ├── tiles.tsx         # Generic selectable tile (supports dwell, blink, keyboard, single switch).
-│   │   ├── suggestionTiles.tsx # Four whole-reply suggestion tiles; calls src/suggest; shows loading and offline states.
-│   │   ├── history.tsx       # Scrolling conversation history strip shown at the top of the board.
-│   │   ├── letterBoard.tsx   # Full alphabet with word-prediction strip.
-│   │   └── quickNeeds.tsx    # One-step quick-needs page (pain, water, toilet, etc.).
+│   │   ├── Board.tsx           # The talking board: strip, page, history and rail by density. Glance and letter board variants. Owns page, typed dialog, spelled message, announcements.
+│   │   ├── Strip.tsx           # "They said" strip: partner words, interim text, reply source chip, thinking text, speaking sentence, mic error. Holds the caregiver tiles in glance mode.
+│   │   ├── Rail.tsx            # The ten tile rail: page tiles, Say again or Stop, Call for help, and the five caregiver tiles (CaregiverTiles).
+│   │   ├── HistoryStrip.tsx    # Last three turns (two in compact), "You" and "They", one line each.
+│   │   ├── Replies.tsx         # Four reply tiles in a 2 by 2 grid, source notes, thinking ribbon.
+│   │   ├── Needs.tsx           # Nine quick need tiles with icon and word. The sentence is spoken.
+│   │   ├── Spell.tsx           # Letter board: message bar, predictions, keys, symbols page. Full window.
+│   │   ├── spellLayout.ts      # Pure key grid: 10 x 4 wide, 7 x 5 narrow, plus the symbol keys.
+│   │   ├── spellText.ts        # Pure message edits for the letter keys.
+│   │   ├── Glance.tsx          # Glance mode: four large targets, paging, resting area.
+│   │   ├── TypeDialog.tsx      # Caregiver dialog to type what the partner said.
+│   │   ├── Tile.tsx            # Selectable tile: tones plaque, brass, lit, danger; states hovered, scanned, chosen, current, disabled; 120 px minimum; mouse, keyboard and engine selection.
+│   │   ├── icons.tsx           # 25 decorative line icons (Icon component, aria-hidden).
+│   │   ├── PlanchetteCursor.tsx # Glowing cursor moved by a transform every frame, with selection and emergency rings.
+│   │   ├── FaceLostBanner.tsx  # Banner when the face is lost or the camera stopped.
+│   │   ├── DebugOverlay.tsx    # Tuning readout. Renders only while the debug setting is on, from the snapshot src/input exports.
+│   │   ├── Overlays.tsx        # Emergency overlay.
+│   │   ├── replyFont.ts        # Font step for long replies.
+│   │   ├── replySource.ts      # Which chip explains the replies: smart, switch off, no network, unavailable.
+│   │   ├── useConversation.ts  # Conversation state: partner speech, offline then AI suggestions, held swaps, speaking and failure, history, phrase usage.
+│   │   ├── useOnline.ts        # navigator.onLine as a hook.
+│   │   └── *.test.ts(x)        # Board, Strip, Rail, HistoryStrip, Replies, Needs, Spell, spellLayout, spellText, Glance, TypeDialog, Tile, icons, PlanchetteCursor, FaceLostBanner, DebugOverlay, replyFont, replySource, useConversation (and usage).
+│   │
 │   │
 │   ├── voice/
-│   │   ├── listen.ts         # SpeechRecognition wrapper; emits transcribed partner utterances.
-│   │   ├── speak.ts          # SpeechSynthesis wrapper; speaks a string in English or Hindi.
-│   │   └── echoGuard.ts      # Pauses recognition while synthesis is speaking; resumes after the utterance ends.
+│   │   ├── listen.ts           # SpeechRecognition wrapper with auto restart. Includes the echo guard: pauses while speaking.
+│   │   ├── speak.ts            # speechSynthesis wrapper (English, Hindi), voice picking, speaking state for the echo guard. Resolves how a sentence ended.
+│   │   └── speak.test.ts
 │   │
 │   ├── suggest/
-│   │   ├── modelClient.ts    # Calls api/suggest; handles timeout and error; returns suggestion strings.
-│   │   ├── phraseBank.ts     # IndexedDB phrase bank; seed data, CRUD, fallback ranking.
-│   │   └── ranking.ts        # Scores phrases by recency, frequency, and conversation context.
+│   │   ├── modelClient.ts      # The only browser network call: POST to api/suggest with timeout, returns null on any failure.
+│   │   ├── phrases.ts          # Offline phrase bank in English and Hindi. Static data, not stored in IndexedDB.
+│   │   ├── ranking.ts          # Offline reply ranking from what the partner said. Always four replies.
+│   │   ├── predict.ts          # Word prediction for the letter board. Always four words.
+│   │   └── *.test.ts           # modelClient, ranking.
 │   │
 │   ├── safety/
-│   │   └── emergency.ts      # Emergency gesture handler; plays alarm audio; shows full-screen alert; no network dependency.
+│   │   ├── emergency.ts        # Emergency gesture detector (look up or eyes closed). Pure logic, no imports.
+│   │   ├── alarm.ts            # Two tone alarm and select chime with Web Audio. No audio file, no network.
+│   │   └── emergency.test.ts
 │   │
-│   └── profile/
-│       └── profile.ts        # Speaker profile schema and IndexedDB persistence (name, phrases, language, calibration data).
+│   ├── profile/
+│   │   ├── profile.ts          # SpeakerProfile (version 2) and CalibrationData types, loadCalibration and saveCalibration. The single source of persisted data.
+│   │   ├── profileStore.ts     # In memory store with one debounced writer, hydration, and the verified migration. Deletes old localStorage keys only after write and read back.
+│   │   ├── backends.ts         # IndexedDB backend and the one localStorage fallback entry. The only code that touches them.
+│   │   ├── migrate.ts          # Pure migration from the old localStorage keys and the version 1 record. Never deletes.
+│   │   ├── settingsSchema.ts   # Settings, Language and SpeakerData types, defaults, and per field validators.
+│   │   ├── useProfile.ts       # useProfile(selector) and useProfileStorageMode hooks.
+│   │   └── *.test.ts           # migrate, settingsSchema, profileStore, profile, profile.indexeddb.
+│   │
+│   └── test/
+│       ├── setup.ts            # Vitest setup: unmounts Testing Library components after each test.
+│       ├── sourceFiles.ts      # Reads the source tree for the boundary tests.
+│       ├── fakeEngine.ts       # A stand in for the input engine in component tests.
+│       ├── boundaries.input.test.ts   # No camera pixels, stream or MediaPipe outside src/input.
+│       ├── boundaries.raw.test.ts     # No raw sensor data outside src/input.
+│       ├── boundaries.storage.test.ts # No localStorage or IndexedDB outside src/profile, one SpeakerProfile.
+│       └── smoke.test.tsx      # Checks that component tests render, click and clean up.
 │
-├── public/                   # Static assets: board texture, alarm audio, MediaPipe WASM files.
-└── tests/
-    └── e2e/                  # Playwright tests with fake-camera face video.
+├── public/
+│   ├── favicon.svg
+│   └── mediapipe/
+│       ├── models/face_landmarker.task   # Self hosted model.
+│       └── wasm/                         # Self hosted MediaPipe WASM files.
+│
+├── tests/
+│   ├── e2e/
+│   │   ├── helpers.ts          # gotoState, listTargets, assertNoOverflow, collectRequests for the layout and privacy checks.
+│   │   ├── smoke.spec.ts       # Opens the app and checks the page title.
+│   │   ├── landing.spec.ts     # Landing page: same origin requests only, fonts load, 16 px text check (fixme until task 27).
+│   │   └── board.spec.ts       # The board at five sizes by the mouse path: no overflow, 120 px targets, no clipped tiles, designed tile sizes.
+│   └── screenshots/
+│       └── board.shots.ts      # Saves board screenshots for review to docs/screenshots/board/ (npm run screenshots).
+│
+└── (root) index.html, package.json, package-lock.json, tsconfig.json, tsconfig.app.json, tsconfig.node.json,
+    vite.config.ts, vitest.config.ts, playwright.config.ts, playwright.screenshots.config.ts, .env.example, .gitignore, README.md, LICENSE
 ```
 
-## Module responsibilities
-- **`src/input`**: owns all sensor data. Camera acquisition, face tracking, cursor mapping, gesture recognition, and calibration. Nothing outside this folder touches MediaPipe or the camera stream directly.
-- **`src/board`**: UI components for suggestions, history, spelling, and quick needs. Receives cursor position and selection events; never raw sensor data.
-- **`src/voice`**: thin wrapper over Web Speech API. All components call `listen`, `speak`, and `echoGuard`; none touch the browser APIs directly.
-- **`src/suggest`**: full suggestion pipeline. Network call, offline fallback, ranking. Components receive ranked strings only.
-- **`src/safety`**: standalone. No runtime dependency on `src/suggest` or the network.
-- **`src/profile`**: single source of truth for all persisted user data. Every other module reads profile data from here.
-- **`src/settings`** and **`src/onboarding`**: caregiver-facing flows only; they write to `src/profile`, they do not own data.
-- **`api/`**: isolated from `src/`; must not import any front-end code.
-- **Unit tests**: co-located as `*.test.ts` next to the source file they cover.
+Not present yet: `vercel.json`, any `tests/e2e` spec for settings, emergency or calibration, and an end to end test of the onboarding flow (it has component tests and screenshots).
+
+Vitest picks up `src/**/*.test.ts(x)`, `api/**/*.test.ts` and `shared/**/*.test.ts` (see `vitest.config.ts`). Unit tests are co-located next to the file they cover.
+
+## Module responsibilities and boundary rules
+
+- **`src/input`** owns all sensor data: camera, MediaPipe, face tracking, cursor mapping, gestures, calibration logic. Nothing outside this folder touches MediaPipe or the camera stream.
+- **`src/board`** is UI. It receives cursor position and selection events through the engine, never raw sensor data.
+- **`src/voice`** wraps the Web Speech API. Other code calls `listen` and `speak`, not the browser APIs.
+- **`src/suggest`** is the suggestion pipeline: network call, offline fallback, ranking, prediction. Components receive ranked strings.
+- **`src/safety`** is standalone: no imports, no network, no dependency on `src/suggest`.
+- **`src/profile`** is the single source of truth for persisted user data. Only it touches IndexedDB and localStorage.
+- **`src/settings`** and **`src/onboarding`** are caregiver facing. They write to `src/profile` and do not own data.
+- **`api/`** is isolated from `src/`. It imports only from `shared/`.
+- **`shared/`** holds the browser and server contract. No DOM, no Node APIs.
+
+## Boundary status (checked against the code)
+
+Holding:
+- `src/safety` has no imports and no network calls.
+- `api/suggest.ts` imports only `shared/`, never `src/`.
+- The only `fetch` in `src/` is in `suggest/modelClient.ts`, and only text is sent.
+- No file outside `src/input` imports `@mediapipe/tasks-vision`.
+
+- Camera pixels and the camera stream stay inside `src/input`. The calibration screen gets brightness and a live preview through `input/calibrationSource.ts` (`attachPreview`, `getPositioning`), and the engine's video element is private. Enforced by `src/test/boundaries.input.test.ts`.
+- Raw sensor data stays inside `src/input`. The debug overlay in `board/DebugOverlay.tsx` reads the display ready snapshot from `input/useDebug.ts` and mounts only while the debug setting is on. Enforced by `src/test/boundaries.raw.test.ts`.
+- `src/profile` is the single source of persisted data: settings, speaker details, phrase use counts and calibration are one version 2 record, with a verified migration from the old localStorage keys. `SpeakerProfile` is defined once, and nothing outside `src/profile` uses localStorage or IndexedDB. Enforced by `src/test/boundaries.storage.test.ts`.
+
+Broken: none.
+
+Minor couplings to watch:
+- `voice/listen.ts`, `input/useEngine.ts` and `input/useDebug.ts` contain React hooks, so those modules are not framework free.
+- `InputEngine.getRawFrame` and `getFaceWidthFraction` are public so other files in `src/input` can use them. The boundary tests stop anything outside `src/input` from calling them.
+- `board/useConversation.ts` imports `shared/suggestSchema.ts` by relative path.

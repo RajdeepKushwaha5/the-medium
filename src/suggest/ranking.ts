@@ -8,7 +8,7 @@
  * TV...) pull matching phrases. Phrases the speaker uses often rise a little.
  */
 
-import type { Language } from '@/settings/store.ts'
+import type { Language } from '@/profile/settingsSchema.ts'
 import { PHRASES, phraseText, type Phrase, type PhraseKind } from './phrases.ts'
 
 export type QuestionKind = 'yesNo' | 'howFeel' | 'greeting' | 'farewell' | 'thanks' | 'open' | 'none'

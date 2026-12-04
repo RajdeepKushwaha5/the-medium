@@ -81,8 +81,19 @@ describe('word prediction', () => {
     expect(predictWords('call as', ['Asha', 'Ashok'])[0]).toBe('asha')
   })
 
-  it('predicts nothing after a space', () => {
-    expect(predictWords('water ')).toEqual([])
+  it('always gives four words, matches first then common words', () => {
+    const words = predictWords('hel')
+    expect(words).toHaveLength(4)
+    expect(words.slice(0, 2)).toEqual(['help', 'hello'])
+    expect(new Set(words).size).toBe(4)
+  })
+  it('gives four likely next words after a space or with nothing typed', () => {
+    expect(predictWords('water ')).toHaveLength(4)
+    expect(predictWords('')).toHaveLength(4)
+    expect(predictWords('', ['Asha'])[0]).toBe('asha')
+  })
+  it('fills with common words when nothing matches the letters', () => {
+    expect(predictWords('zzq')).toHaveLength(4)
   })
 
   it('completes the partial word', () => {

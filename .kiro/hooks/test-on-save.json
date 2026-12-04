@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Test on save",
+      "trigger": "PostFileSave",
+      "description": "When a .ts or .tsx file under src/ is saved, run its matching vitest file if one exists and explain any failure.",
+      "matcher": "(^|[\\\\/])src[\\\\/].+\\.tsx?$",
+      "action": {
+        "type": "agent",
+        "prompt": "A .ts or .tsx file under src/ was just saved (the saved path comes with the hook event).\n\n1. Find its matching vitest file next to it. For foo.ts look for foo.test.ts. For foo.tsx look for foo.test.ts, then foo.test.tsx. If the saved file is itself a *.test.ts or *.test.tsx file, use it.\n2. If no matching test file exists, do nothing and say nothing.\n3. Otherwise run, from the repository root: npx vitest run <path of the test file relative to the root>\n4. If it passes, reply with one short line.\n5. If it fails: explain which test failed and why (read the failing assertion and the source under test), then propose a fix to the SOURCE code as a diff in your reply. Do not apply the fix until the user agrees.\n\nRules: never edit a test file to make it pass. Do not weaken, skip, loosen or delete assertions. If you believe the test itself is wrong, say so and explain why, leave it unchanged, and ask the user."
+      }
+    }
+  ]
+}

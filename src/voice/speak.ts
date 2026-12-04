@@ -5,7 +5,7 @@
  * listener can pause and never transcribe its own voice (echo guard).
  */
 
-import type { Language } from '@/settings/store.ts'
+import type { Language } from '@/profile/settingsSchema.ts'
 
 export interface SpeakOptions {
   language: Language
@@ -44,25 +44,40 @@ export function listVoices(): SpeechSynthesisVoice[] {
   return isSpeechSupported() ? window.speechSynthesis.getVoices() : []
 }
 
-/** The chosen voice if it still exists, else the best match for the language. */
+/**
+ * The chosen voice if it still exists, else the best match for the language. With no network, a voice
+ * that runs on this device is preferred over one that needs a server, so the call for help in an
+ * emergency is still spoken. If no local voice fits the language, any fitting voice is tried.
+ */
 export function pickVoice(voices: SpeechSynthesisVoice[], language: Language, voiceURI: string | null): SpeechSynthesisVoice | null {
-  const chosen = voiceURI ? voices.find((v) => v.voiceURI === voiceURI) : undefined
-  if (chosen && chosen.lang.toLowerCase().startsWith(language)) return chosen
-  for (const tag of LANG_TAGS[language]) {
-    const match = voices.find((v) => v.lang.toLowerCase().startsWith(tag.toLowerCase()))
-    if (match) return match
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false
+  const pools = offline ? [voices.filter((v) => v.localService), voices] : [voices]
+  for (const pool of pools) {
+    const chosen = voiceURI ? pool.find((v) => v.voiceURI === voiceURI) : undefined
+    if (chosen && chosen.lang.toLowerCase().startsWith(language)) return chosen
+    for (const tag of LANG_TAGS[language]) {
+      const match = pool.find((v) => v.lang.toLowerCase().startsWith(tag.toLowerCase()))
+      if (match) return match
+    }
   }
   return null
-}
+}/**
+ * How a sentence ended: spoken to the end, cut off on purpose (Stop, or a newer sentence),
+ * not spoken because this browser cannot, or not spoken because the speech engine failed.
+ * The board shows the sentence large when it was not spoken (board-ui R13.3).
+ */
+export type SpeakResult = 'spoken' | 'cancelled' | 'unsupported' | 'failed'
 
-/** Speaks text and resolves when done (or immediately if speech is unavailable). */
-export function speak(text: string, opts: SpeakOptions): Promise<void> {
+/** Speech errors that mean somebody stopped the speech, not that it broke. */
+const CANCEL_ERRORS = new Set(['canceled', 'interrupted'])
+
+/** Speaks text and resolves with how it ended. Never rejects. */
+export function speak(text: string, opts: SpeakOptions): Promise<SpeakResult> {
   const clean = text.trim()
-  if (!isSpeechSupported() || clean.length === 0) return Promise.resolve()
-
+  if (clean.length === 0) return Promise.resolve('cancelled')
+  if (!isSpeechSupported()) return Promise.resolve('unsupported')
   const synth = window.speechSynthesis
   synth.cancel()
-
   return new Promise((resolve) => {
     const utterance = new SpeechSynthesisUtterance(clean)
     const voice = pickVoice(synth.getVoices(), opts.language, opts.voiceURI)
@@ -70,13 +85,13 @@ export function speak(text: string, opts: SpeakOptions): Promise<void> {
     utterance.lang = voice?.lang ?? LANG_TAGS[opts.language][0] ?? 'en-IN'
     utterance.rate = opts.rate
 
-    const done = (): void => {
+    const done = (result: SpeakResult): void => {
       setSpeaking(false)
-      resolve()
+      resolve(result)
     }
     utterance.onstart = () => setSpeaking(true)
-    utterance.onend = done
-    utterance.onerror = done
+    utterance.onend = () => done('spoken')
+    utterance.onerror = (event) => done(CANCEL_ERRORS.has(event.error) ? 'cancelled' : 'failed')
     // Mark as speaking right away so the listener pauses before the first sound.
     setSpeaking(true)
     synth.speak(utterance)

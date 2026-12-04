@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Keep structure in sync (file deleted)",
+      "trigger": "PostFileDelete",
+      "description": "When a file is deleted under src/, update .kiro/steering/structure.md so it stays accurate.",
+      "matcher": "(^|[\\\\/])src[\\\\/]",
+      "action": {
+        "type": "agent",
+        "prompt": "A file was just deleted under src/ (the path comes with the hook event). Update .kiro/steering/structure.md so it matches the repository.\n\n1. List the file's folder to confirm what still exists. Remove the deleted file from the tree. If it was the last test file on a `*.test.ts` line, remove that line. If its folder is now empty, remove the folder. Never list a file that does not exist.\n2. Re-check the boundary rules in the 'Module responsibilities and boundary rules' section. If the deleted file was the cause of a 'Broken' item, move that item to 'Holding' or remove it. If the deletion leaves a module without something its rule refers to, say so.\n3. Update the 'Not present yet' line if the deletion opens a gap, for example no tests left for a module.\n4. Edit only .kiro/steering/structure.md. Keep the existing style: short lines, no em dashes or en dashes (use commas, colons or full stops)."
+      }
+    }
+  ]
+}

@@ -10,7 +10,7 @@
  */
 
 import { useSyncExternalStore } from 'react'
-import type { Language } from '@/settings/store.ts'
+import type { Language } from '@/profile/settingsSchema.ts'
 import { onSpeakingChange } from './speak.ts'
 
 // Minimal typings: the Web Speech recognition API is not in TypeScript's DOM lib.

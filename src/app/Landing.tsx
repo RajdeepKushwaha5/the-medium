@@ -1,52 +1,79 @@
 import { useEffect, useState } from 'react'
+import { LANDING_FACTS, shownFacts, type LandingFact } from './landingFacts.ts'
+
+/**
+ * Landing page (board-ui R5, design.md section 5.8).
+ *
+ * The first viewport holds what Planchette is, who it is for, a privacy line, the talking dial and
+ * exactly one Start button. The mouse path is offered on the camera screen, not here (R5.3).
+ * Below the fold: the figures from landingFacts.ts, each with its source link (R5.5), how it
+ * works, private by design, and the footer. No second start button.
+ */
+
+export const START_SUB_LABEL = 'Uses your camera. Video never leaves this device.'
+export const PRIVACY_LINE = 'Face tracking runs in this browser. Nothing is recorded or uploaded.'
+export const NOT_MEDICAL = 'Planchette is a free communication aid, not a medical device.'
+
+const ROLES = [
+  { who: 'For the speaker', what: 'chooses with small head movements or blinks.' },
+  { who: 'For the partner', what: 'sees the words and hears the reply.' },
+  { who: 'For the caregiver', what: 'sets it up in a few minutes.' },
+] as const
 
 interface LandingProps {
-  onStartCamera: () => void
-  onStartMouse: () => void
+  onStart: () => void
+  /** The figures to show. Defaults to the verified list; tests pass their own. */
+  facts?: readonly LandingFact[]
 }
 
-export function Landing({ onStartCamera, onStartMouse }: LandingProps) {
+export function Landing({ onStart, facts = LANDING_FACTS }: LandingProps): React.JSX.Element {
   return (
-    <div className="wood min-h-dvh overflow-x-hidden text-parchment">
-      <Hero onStartCamera={onStartCamera} onStartMouse={onStartMouse} />
-      <Gap />
-      <HowItWorks />
-      <HardCases />
-      <Privacy onStartCamera={onStartCamera} onStartMouse={onStartMouse} />
-      <footer className="border-t border-brass-700/40 px-6 py-8 text-center text-sm text-parchment/60">
-        Planchette is a free communication aid, not a medical device. Made with care for the people who wait the longest to be heard.
+    <div className="wood landing text-parchment">
+      <main>
+        <Hero onStart={onStart} />
+        <Gap facts={shownFacts(facts)} />
+        <HowItWorks />
+        <Privacy />
+      </main>
+      <footer className="landing-footer">
+        <p className="t-body text-parchment-muted">{NOT_MEDICAL}</p>
       </footer>
     </div>
   )
 }
 
 // ---------------------------------------------------------------------------
-// Hero
+// Hero (first viewport)
 // ---------------------------------------------------------------------------
 
-function Hero({ onStartCamera, onStartMouse }: LandingProps) {
+function Hero({ onStart }: { onStart: () => void }): React.JSX.Element {
   return (
-    <section className="relative mx-auto grid min-h-dvh max-w-7xl items-center gap-10 px-6 py-12 lg:grid-cols-[1.1fr_1fr] lg:px-10">
-      <div className="rise">
-        <p className="text-sm font-bold uppercase tracking-[0.28em] text-brass-500">A free talking board</p>
-        <h1 className="engraved mt-5 text-[clamp(2.1rem,3.9vw,3.5rem)] leading-[1.1]">
+    <section className="landing-hero" aria-labelledby="landing-title">
+      <header>
+        <p className="engraved t-display-md">Planchette</p>
+      </header>
+      <div className="landing-text">
+        <p className="t-eyebrow text-brass-400">A free talking board</p>
+        <h1 id="landing-title" className="engraved t-display-xl">
           For everyone who can no longer speak.
         </h1>
-        <p className="mt-6 max-w-xl text-[clamp(1.05rem,1.5vw,1.3rem)] leading-relaxed text-parchment/85">
-          Planchette turns small head movements and blinks into whole sentences, spoken aloud. It listens to the conversation,
-          suggests replies in the speaker's own words, and runs on any laptop webcam, in the browser, for free.
-        </p>
-        <div className="mt-9 flex flex-wrap gap-4">
-          <button type="button" onClick={onStartCamera} className="rounded-2xl border border-brass-300 bg-gradient-to-b from-brass-300 to-brass-500 px-7 py-4 text-lg font-bold text-wood-900 shadow-[0_10px_40px_-10px_rgb(255_200_110/0.7)]">
-            Start with the camera
+        <p className="t-body">Planchette turns small head movements and blinks into whole sentences, spoken aloud.</p>
+        <ul className="landing-roles t-body" aria-label="Who it is for">
+          {ROLES.map((r) => (
+            <li key={r.who}>
+              <strong className="text-brass-300">{r.who}:</strong> {r.what}
+            </li>
+          ))}
+        </ul>
+        <div className="landing-start-row">
+          <button type="button" onClick={onStart} className="plate-btn brass landing-start">
+            <span className="engraved t-display-md">Start</span>
+            <span className="t-caption">{START_SUB_LABEL}</span>
           </button>
-          <button type="button" onClick={onStartMouse} className="plaque rounded-2xl px-7 py-4 text-lg font-bold text-brass-300">
-            Try it with a mouse
-          </button>
+          <p className="t-body max-w-sm text-parchment-muted">{PRIVACY_LINE}</p>
         </div>
-        <p className="mt-4 text-sm text-parchment/60">Video never leaves your device. Works best in Chrome or Edge.</p>
       </div>
-      <div className="relative mx-auto w-full max-w-[560px]">
+      <div className="landing-dial">
         <TalkingDial />
       </div>
     </section>
@@ -64,16 +91,21 @@ const C = SIZE / 2
 const RING_R = 212
 const STEP_MS = 900
 
+export const DIAL_LABEL = 'A talking board: a ring of brass letters with a planchette spelling a word.'
+
 function letterPoint(letter: string): { x: number; y: number } {
   const i = ALPHABET.indexOf(letter)
   const angle = (i / ALPHABET.length) * Math.PI * 2 - Math.PI / 2
   return { x: C + Math.cos(angle) * RING_R, y: C + Math.sin(angle) * RING_R }
 }
 
+const REDUCED_QUERY = '(prefers-reduced-motion: reduce)'
+
 function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [reduced, setReduced] = useState(() => typeof window.matchMedia === 'function' && window.matchMedia(REDUCED_QUERY).matches)
   useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    if (typeof window.matchMedia !== 'function') return undefined
+    const mq = window.matchMedia(REDUCED_QUERY)
     const update = (): void => setReduced(mq.matches)
     mq.addEventListener('change', update)
     return () => mq.removeEventListener('change', update)
@@ -81,14 +113,15 @@ function usePrefersReducedMotion(): boolean {
   return reduced
 }
 
-function TalkingDial() {
+function TalkingDial(): React.JSX.Element {
   const reduced = usePrefersReducedMotion()
   const [wordIndex, setWordIndex] = useState(0)
   const [letterIndex, setLetterIndex] = useState(-1)
   const word = WORDS[wordIndex % WORDS.length] ?? 'HELLO'
 
   useEffect(() => {
-    if (reduced) return
+    // R5.6: with reduced motion the word is spelled in full and the planchette rests. No timers.
+    if (reduced) return undefined
     const timer = window.setTimeout(() => {
       if (letterIndex < word.length - 1) {
         setLetterIndex((i) => i + 1)
@@ -100,12 +133,13 @@ function TalkingDial() {
     return () => window.clearTimeout(timer)
   }, [letterIndex, word, reduced])
 
-  const target = letterIndex >= 0 ? letterPoint(word[letterIndex] ?? 'A') : { x: C, y: C + 30 }
+  const moving = !reduced && letterIndex >= 0
+  const target = moving ? letterPoint(word[letterIndex] ?? 'A') : { x: C, y: C + 30 }
   const spelled = reduced ? word : word.slice(0, letterIndex + 1)
-  const active = letterIndex >= 0 ? word[letterIndex] : null
+  const active = moving ? word[letterIndex] : null
 
   return (
-    <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="w-full drop-shadow-[0_30px_60px_rgba(0,0,0,0.6)]" role="img" aria-label={`A talking board spelling the word ${word}`}>
+    <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="w-full drop-shadow-[0_30px_60px_rgba(0,0,0,0.6)]" role="img" aria-label={DIAL_LABEL} data-dial>
       <defs>
         <radialGradient id="dial-face" cx="0.5" cy="0.42" r="0.62">
           <stop offset="0" stopColor="#4d321b" />
@@ -131,7 +165,6 @@ function TalkingDial() {
       <circle cx={C} cy={C} r={268} fill="url(#dial-candle)" className="candle-glow" />
       <circle cx={C} cy={C} r={246} fill="none" stroke="#c9963b" strokeOpacity="0.5" strokeWidth="1.5" />
       <circle cx={C} cy={C} r={178} fill="none" stroke="#c9963b" strokeOpacity="0.5" strokeWidth="1.5" />
-      <circle cx={C} cy={C} r={170} fill="none" stroke="#c9963b" strokeOpacity="0.25" strokeWidth="1" strokeDasharray="2 6" />
 
       {ALPHABET.map((l) => {
         const p = letterPoint(l)
@@ -147,19 +180,19 @@ function TalkingDial() {
             fontWeight={700}
             fontSize={lit ? 34 : 27}
             fill={lit ? '#ffd27a' : '#e2b85c'}
-            style={{ transition: 'all 300ms ease-out', filter: lit ? 'drop-shadow(0 0 10px rgba(255,210,122,0.9))' : 'none' }}
+            style={{ transition: reduced ? 'none' : 'fill 300ms ease-out, font-size 300ms ease-out' }}
           >
             {l}
           </text>
         )
       })}
 
-      {/* The word so far, engraved in the centre */}
-      <text x={C} y={C - 26} textAnchor="middle" fontFamily="Cinzel, Georgia, serif" fontSize="15" letterSpacing="5" fill="#c9963b">
+      {/* The word so far, engraved in the centre. */}
+      <text x={C} y={C - 26} textAnchor="middle" fontFamily="Cinzel, Georgia, serif" fontSize="18" letterSpacing="5" fill="#e2b85c">
         IT SPELLS
       </text>
-      <text x={C} y={C + 16} textAnchor="middle" fontFamily="Cinzel, Georgia, serif" fontWeight={700} fontSize="44" letterSpacing="8" fill="#fbe7b4">
-        {spelled || ' '}
+      <text x={C} y={C + 16} textAnchor="middle" fontFamily="Cinzel, Georgia, serif" fontWeight={700} fontSize="44" letterSpacing="8" fill="#fbe7b4" data-dial-word>
+        {spelled || ' '}
       </text>
 
       {/* The planchette glides to each letter; its glass window sits over it. */}
@@ -167,68 +200,77 @@ function TalkingDial() {
         <circle cx="46" cy="56" r="50" fill="#ffd27a" opacity="0.16" />
         <path d="M46 4 C 58 22, 86 40, 86 66 C 86 92, 64 104, 46 92 C 28 104, 6 92, 6 66 C 6 40, 34 22, 46 4 Z" fill="url(#dial-wood)" stroke="#e2b85c" strokeWidth="2.5" opacity="0.94" />
         <circle cx="46" cy="56" r="17" fill="#120904" fillOpacity="0.35" stroke="#c9963b" strokeWidth="3" />
-        <circle cx="46" cy="96" r="3" fill="#c9963b" />
-        <circle cx="16" cy="80" r="3" fill="#c9963b" />
-        <circle cx="76" cy="80" r="3" fill="#c9963b" />
       </g>
     </svg>
   )
 }
 
 // ---------------------------------------------------------------------------
-// Sections
+// Below the fold
 // ---------------------------------------------------------------------------
 
-function SectionTitle({ eyebrow, title }: { eyebrow: string; title: string }) {
+function SectionTitle({ id, eyebrow, title }: { id: string; eyebrow: string; title: string }): React.JSX.Element {
   return (
-    <div className="mx-auto max-w-3xl text-center">
-      <p className="text-sm font-bold uppercase tracking-[0.28em] text-brass-500">{eyebrow}</p>
-      <h2 className="engraved mt-4 text-[clamp(1.8rem,3.6vw,3rem)] leading-tight">{title}</h2>
+    <div className="flex flex-col gap-3">
+      <p className="t-eyebrow text-brass-400">{eyebrow}</p>
+      <h2 id={id} className="engraved t-display-lg">
+        {title}
+      </h2>
     </div>
   )
 }
 
-function Gap() {
-  const stats = [
-    { big: 'Rs 25,000 to 2,00,000+', small: 'what an eye gaze communication device costs in India. Most families never get one.' },
-    { big: '8 to 10', small: 'words a minute, typing letter by letter with your eyes.' },
-    { big: '150', small: 'words a minute in an ordinary conversation. The gap is where people get left out.' },
-  ]
+/** Decorative "opens another site" arrow for the source links (design.md section 5.8). */
+function ExternalArrow(): React.JSX.Element {
   return (
-    <section className="px-6 py-24">
-      <SectionTitle eyebrow="The gap" title="Speaking should not cost a year's wages." />
-      <div className="mx-auto mt-14 grid max-w-6xl gap-5 md:grid-cols-3">
-        {stats.map((s) => (
-          <div key={s.big} className="plaque rounded-3xl p-8">
-            <div className="engraved text-[clamp(1.7rem,2.6vw,2.4rem)]">{s.big}</div>
-            <p className="mt-3 text-lg leading-relaxed text-parchment/80">{s.small}</p>
-          </div>
+    <svg viewBox="0 0 24 24" width={22} height={22} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+    </svg>
+  )
+}
+
+/** R5.5: every figure comes from landingFacts.ts with its source link. No facts, no section. */
+function Gap({ facts }: { facts: LandingFact[] }): React.JSX.Element | null {
+  if (facts.length === 0) return null
+  return (
+    <section className="landing-section" aria-labelledby="gap-title">
+      <SectionTitle id="gap-title" eyebrow="The gap" title="Talking should not have to wait." />
+      <ul className={`landing-grid${facts.length >= 3 ? ' is-three' : ''}`}>
+        {facts.map((f) => (
+          <li key={f.id} className="landing-card plaque" data-fact={f.id}>
+            <p id={`fact-${f.id}`} className="t-key-label">
+              {f.text}
+            </p>
+            <a href={f.sourceUrl} target="_blank" rel="noopener noreferrer" aria-describedby={`fact-${f.id}`} className="source-link brass mt-auto">
+              <span>Source: {f.sourceLabel}</span>
+              <ExternalArrow />
+              <span className="sr-only">(opens in a new tab)</span>
+            </a>
+          </li>
         ))}
-      </div>
-      <p className="mx-auto mt-10 max-w-3xl text-center text-parchment/75">
-        Research points to the fix: suggesting whole replies from the conversation made an eye gaze user with ALS 61% faster
-        (Google SpeakFaster, Nature Communications). Planchette brings that idea to any webcam.
-      </p>
+      </ul>
     </section>
   )
 }
 
-function HowItWorks() {
+function HowItWorks(): React.JSX.Element {
   const steps = [
-    { n: 'I', title: 'Calibrate', body: 'Follow a glowing dot to five points. Thirty seconds, and Planchette knows how far you can comfortably move.' },
-    { n: 'II', title: 'Point', body: 'Small head movements glide the planchette across the board. Steady when you are still, quick when you move.' },
-    { n: 'III', title: 'Choose', body: 'Rest on a tile, give a long blink, glance at a corner, or press a single switch. Whatever your body allows.' },
-    { n: 'IV', title: 'Speak', body: 'Planchette hears the question and offers four replies in your own words. Choose one and it is spoken aloud.' },
+    { n: 'I', title: 'Calibrate', body: 'Follow a glowing dot to five points, and Planchette learns how far you can comfortably move.' },
+    { n: 'II', title: 'Point', body: 'Small head movements glide the planchette across the board. Steady when you are still.' },
+    { n: 'III', title: 'Choose', body: 'Rest on a tile, give a long blink, glance at a corner, or press a single switch.' },
+    { n: 'IV', title: 'Speak', body: 'Planchette hears the question and offers four replies in your own words. The one you choose is spoken aloud.' },
   ]
   return (
-    <section className="px-6 py-24">
-      <SectionTitle eyebrow="How it works" title="A pointer, a board, and your own voice." />
-      <ol className="mx-auto mt-14 grid max-w-6xl gap-5 md:grid-cols-2 lg:grid-cols-4">
+    <section className="landing-section" aria-labelledby="how-title">
+      <SectionTitle id="how-title" eyebrow="How it works" title="A pointer, a board, and your own voice." />
+      <ol className="landing-grid is-four">
         {steps.map((s) => (
-          <li key={s.n} className="plaque rounded-3xl p-7">
-            <div className="engraved text-3xl text-brass-500">{s.n}</div>
-            <h3 className="engraved mt-3 text-2xl">{s.title}</h3>
-            <p className="mt-3 leading-relaxed text-parchment/80">{s.body}</p>
+          <li key={s.n} className="landing-card plaque">
+            <p aria-hidden className="engraved t-display-md text-brass-400">
+              {s.n}
+            </p>
+            <h3 className="engraved t-display-md">{s.title}</h3>
+            <p className="t-body text-parchment-muted">{s.body}</p>
           </li>
         ))}
       </ol>
@@ -236,48 +278,16 @@ function HowItWorks() {
   )
 }
 
-function HardCases() {
-  const cases = [
-    { title: 'Drooping eyelids', body: 'Blink detection learns each person\'s own open eye, so ALS eyelid droop is not read as a closed eye.' },
-    { title: 'Tremor and breathing', body: 'An adaptive filter and a small dead band keep the pointer calm without making it lag.' },
-    { title: 'Falling asleep', body: 'The emergency signal is "look up and hold", so closing your eyes at night never raises a false alarm.' },
-    { title: 'Leaving the frame', body: 'If the face is lost, the pointer pauses and says so. Nothing is ever selected by accident.' },
-    { title: 'No internet', body: 'Suggestions fall back to an offline phrase bank, and the alarm needs no network at all.' },
-    { title: 'Hindi', body: 'Every built in phrase speaks English or Hindi, and the conversation can be heard in either.' },
-  ]
+function Privacy(): React.JSX.Element {
   return (
-    <section className="px-6 py-24">
-      <SectionTitle eyebrow="Built for real life" title="Designed for the hard cases, not the demo." />
-      <div className="mx-auto mt-14 grid max-w-6xl gap-5 md:grid-cols-2 lg:grid-cols-3">
-        {cases.map((c) => (
-          <div key={c.title} className="rounded-3xl border border-brass-700/50 bg-wood-800/60 p-7">
-            <h3 className="engraved text-xl">{c.title}</h3>
-            <p className="mt-3 leading-relaxed text-parchment/80">{c.body}</p>
-          </div>
-        ))}
-      </div>
-    </section>
-  )
-}
-
-function Privacy({ onStartCamera, onStartMouse }: LandingProps) {
-  return (
-    <section className="px-6 py-24">
-      <div className="plaque mx-auto max-w-4xl rounded-[2rem] px-8 py-14 text-center">
-        <SectionTitle eyebrow="Private by design" title="Your face never leaves the room." />
-        <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-parchment/85">
-          Face tracking runs inside your browser. No video, no images, no face data are ever uploaded. Only the words of the
+    <section className="landing-section" aria-labelledby="privacy-title">
+      <div className="landing-card plaque">
+        <SectionTitle id="privacy-title" eyebrow="Private by design" title="Your face never leaves the room." />
+        <p className="t-body">
+          Face tracking runs inside your browser. No video, no images and no face data are ever uploaded. Only the words of the
           conversation are sent to suggest replies, and one switch turns that off for a fully offline board. No accounts, no
           tracking, no cost.
         </p>
-        <div className="mt-9 flex flex-wrap justify-center gap-4">
-          <button type="button" onClick={onStartCamera} className="rounded-2xl border border-brass-300 bg-gradient-to-b from-brass-300 to-brass-500 px-7 py-4 text-lg font-bold text-wood-900">
-            Start with the camera
-          </button>
-          <button type="button" onClick={onStartMouse} className="rounded-2xl border border-brass-500 px-7 py-4 text-lg font-bold text-brass-300">
-            Try it with a mouse
-          </button>
-        </div>
       </div>
     </section>
   )

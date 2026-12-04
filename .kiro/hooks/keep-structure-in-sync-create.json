@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Keep structure in sync (file created)",
+      "trigger": "PostFileCreate",
+      "description": "When a file is created under src/, update .kiro/steering/structure.md so it stays accurate.",
+      "matcher": "(^|[\\\\/])src[\\\\/]",
+      "action": {
+        "type": "agent",
+        "prompt": "A file was just created under src/ (the path comes with the hook event). Update .kiro/steering/structure.md so it matches the repository.\n\n1. Read the new file, then list its folder to confirm what exists. Add the file to the tree in the right folder with a one-line responsibility based on what the code does. A test file goes on the folder's `*.test.ts` line (add that line if missing). Never list a file that does not exist.\n2. Re-check the boundary rules in the 'Module responsibilities and boundary rules' section against the new file's imports and calls: camera or MediaPipe use outside src/input, raw sensor data in src/board, network or src/suggest imports in src/safety, src/ imports in api/, persistence outside src/profile. Add, update or remove items under 'Boundary status' (Holding and Broken) to match.\n3. Update the 'Not present yet' line if this file fills a gap.\n4. Edit only .kiro/steering/structure.md. Keep the existing style: short lines, no em dashes or en dashes (use commas, colons or full stops)."
+      }
+    }
+  ]
+}

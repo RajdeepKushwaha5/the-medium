@@ -20,6 +20,7 @@ import { extractFrame, type RawInputFrame } from './faceTracking.ts'
 import { initialiseLandmarker, startDetectionLoop, type DelegateKind, type DetectionLoop } from './faceLandmarkerEngine.ts'
 import { DEFAULT_CALIBRATION, PointerEngine, projectPose, type PointerCalibration } from './pointer.ts'
 import { DEFAULT_BLINK_CLOSED_THRESHOLD, DEFAULT_LONG_BLINK_HOLD_MS } from './calibration.ts'
+import { BrightnessSampler } from './brightness.ts'
 import {
   createGesture,
   DEFAULT_GLANCE_MS,
@@ -75,6 +76,10 @@ export const FACE_WARNING_MS = 300
 export const FACE_REGAIN_MS = 300
 
 const TILE_SELECTOR = '[data-tile-id]'
+/** Any open dialog or overlay: the type dialog, the settings panel, the emergency alert. */
+const MODAL_SELECTOR = '[aria-modal="true"]'
+/** How long after the pointer leaves a tile (that a dialog closed over) the tile can select again. */
+export const OVERLAY_LOCK_RELEASE_MS = 1500
 
 type Listener = () => void
 
@@ -113,8 +118,11 @@ export class InputEngine {
   private emergencyArmed = false
 
   // Camera
+  /** Never exposed: only this class and the brightness sampler it owns see the video element (board-ui R22.2). */
   private video: HTMLVideoElement | null = null
   private stream: MediaStream | null = null
+  /** Picture brightness for the calibration positioning hint. Samples only while somebody subscribes. */
+  readonly brightness = new BrightnessSampler(() => this.video)
   private landmarker: FaceLandmarker | null = null
   private loop: DetectionLoop | null = null
   private lastRaw: RawInputFrame | null = null
@@ -131,6 +139,11 @@ export class InputEngine {
   private hoveredEl: HTMLElement | null = null
   /** A tile just clicked is ignored by dwell until the cursor leaves it, so one click never selects twice. */
   private clickLock: string | null = null
+  /** A modal dialog or overlay was open on the last frame. */
+  private overlayWasOpen = false
+  /** The tile under the pointer when a dialog closed. It cannot select until the pointer leaves it and comes back, or 1.5 s after it leaves. */
+  private overlayLock: string | null = null
+  private overlayLockLeftAtMs: number | null = null
   private scanTimer: number | null = null
   private scanIndex = -1
 
@@ -290,12 +303,9 @@ export class InputEngine {
   }
 
   // -------------------------------------------------------------------------
-  // Pose source for the calibration screen
+  // For modules inside src/input (calibrationSource, debugSnapshot). Nothing outside src/input may call
+  // these; the boundary tests enforce it.
   // -------------------------------------------------------------------------
-
-  getVideoElement(): HTMLVideoElement | null {
-    return this.video
-  }
 
   getRawFrame(): RawInputFrame | null {
     return this.lastRaw
@@ -303,6 +313,20 @@ export class InputEngine {
 
   getFaceWidthFraction(): number {
     return this.faceWidthFraction
+  }
+
+  /**
+   * Shows the live camera in the given element and returns a function that detaches it.
+   * The element receives the same local stream the tracker reads; nothing is encoded or sent (R21.2).
+   */
+  attachPreview(target: HTMLVideoElement): () => void {
+    const stream = this.stream
+    if (!stream) return () => undefined
+    target.srcObject = stream
+    void target.play?.()?.catch(() => undefined)
+    return () => {
+      if (target.srcObject === stream) target.srcObject = null
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -340,7 +364,7 @@ export class InputEngine {
         blinkLeft: raw.blinkLeft,
         blinkRight: raw.blinkRight,
         blinkClosedThreshold: this.closedThreshold,
-        hoveredTileId: this.unlessClickLocked(hovered),
+        hoveredTileId: this.unlessLocked(hovered, ts),
         timestampMs: ts,
       })
       progress = out.progress
@@ -376,7 +400,7 @@ export class InputEngine {
         blinkLeft: 0,
         blinkRight: 0,
         blinkClosedThreshold: 1,
-        hoveredTileId: this.unlessClickLocked(hovered),
+        hoveredTileId: this.unlessLocked(hovered, ts),
         timestampMs: ts,
       })
       progress = out.progress
@@ -391,11 +415,49 @@ export class InputEngine {
     this.mouseY = e.clientY
   }
 
+  /** The tile the gesture may act on this frame: the hovered one, unless a click lock or a closed dialog holds it. */
+  private unlessLocked(hovered: string | null, ts: number): string | null {
+    return this.unlessOverlayLocked(this.unlessClickLocked(hovered), hovered, ts)
+  }
   private unlessClickLocked(hovered: string | null): string | null {
     if (this.clickLock !== null && hovered !== this.clickLock) this.clickLock = null
     return hovered === this.clickLock ? null : hovered
   }
-
+  /**
+   * After a dialog or overlay closes, the tile under the pointer must not select again at once: the
+   * pointer was probably resting there while the dialog was open. It is held until the pointer leaves
+   * the tile and comes back, or until 1.5 s after it left, whichever comes first (R6.6).
+   */
+  private unlessOverlayLocked(gestureTile: string | null, hovered: string | null, ts: number): string | null {
+    const open = document.querySelector(MODAL_SELECTOR) !== null
+    if (open) {
+      this.overlayWasOpen = true
+      this.overlayLock = null
+      this.overlayLockLeftAtMs = null
+      return gestureTile
+    }
+    if (this.overlayWasOpen) {
+      this.overlayWasOpen = false
+      this.overlayLock = hovered
+      this.overlayLockLeftAtMs = null
+    }
+    if (this.overlayLock === null) return gestureTile
+    if (hovered === this.overlayLock) {
+      // Back on the tile after leaving it: a new, deliberate visit.
+      if (this.overlayLockLeftAtMs !== null) {
+        this.overlayLock = null
+        this.overlayLockLeftAtMs = null
+        return gestureTile
+      }
+      return null
+    }
+    this.overlayLockLeftAtMs ??= ts
+    if (ts - this.overlayLockLeftAtMs >= OVERLAY_LOCK_RELEASE_MS) {
+      this.overlayLock = null
+      this.overlayLockLeftAtMs = null
+    }
+    return gestureTile
+  }
   private emitFrame(frame: EngineFrame): void {
     // Tiles draw their own dwell bar from this variable, without re-rendering.
     this.hoveredEl?.style.setProperty('--dwell', String(frame.progress))

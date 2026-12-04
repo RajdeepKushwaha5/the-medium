@@ -5,7 +5,7 @@
  * and Hindi keywords that the ranking matches against what the partner said.
  */
 
-import type { Language } from '@/settings/store.ts'
+import type { Language } from '@/profile/settingsSchema.ts'
 
 export type PhraseKind = 'yes' | 'no' | 'maybe' | 'feeling' | 'need' | 'social' | 'request'
 

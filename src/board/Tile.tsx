@@ -1,8 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { engine } from '@/input/inputEngine.ts'
 import { useEngineSnapshot } from '@/input/useEngine.ts'
+import { Icon, type IconName } from './icons.tsx'
 
-export type TileTone = 'plain' | 'brass' | 'danger' | 'quiet'
+/** Board-ui design.md section 4.1: plaque (dark wood), brass plate, lit brass, danger. */
+export type TileTone = 'plaque' | 'brass' | 'lit' | 'danger'
+
+/** How long a chosen tile stays lit (R3.2, design.md section 4.2). */
+export const CHOSEN_MS = 600
 
 interface TileProps {
   id: string
@@ -10,74 +15,118 @@ interface TileProps {
   children: ReactNode
   tone?: TileTone
   className?: string
+  /** Layout only, such as a grid position. */
+  style?: CSSProperties
   /** Accessible name when the visible content is not enough. */
   label?: string
   lang?: string
-}
-
-const TONES: Record<TileTone, string> = {
-  plain: 'plaque text-parchment',
-  brass: 'plaque text-brass-200 border-brass-400/70',
-  danger: 'text-white border-2 border-danger/80 bg-[#5a160e] shadow-[inset_0_1px_0_rgb(255_200_190/0.15)]',
-  quiet: 'plaque text-brass-300/90',
+  /** The current page: lit face, check badge, aria-current="page". */
+  current?: boolean
+  /** Not selectable now. Stays focusable and named, ignores clicks and the head pointer. */
+  disabled?: boolean
+  /** A switch tile (Mic, Smart replies): its state, for assistive technology. */
+  pressed?: boolean
+  /** Caregiver tile: mouse, keyboard and touch only. Head gestures never target it (R12.2). */
+  pointerOnly?: boolean
+  /** A decorative line icon above the text. */
+  icon?: IconName
+  iconSize?: number
+  /** A small badge pinned to the bottom right corner (for example a source chip). Not part of the centred content. */
+  corner?: ReactNode
 }
 
 /**
- * A selectable tile. Head pointer, dwell, blink, glance, switch scanning,
- * mouse, keyboard and touch all end in the same engine.select() call, so
- * every way of choosing gives the same feedback (accessibility.md parity).
+ * A selectable tile. Head pointer, dwell, blink, glance, switch scanning, mouse, keyboard and
+ * touch all end in the same engine.select() call, so every way of choosing gives the same
+ * feedback (accessibility.md parity). The tile is always at least 120 px on each side.
  */
-export function Tile({ id, onSelect, children, tone = 'plain', className = '', label, lang }: TileProps) {
+export function Tile({
+  id,
+  onSelect,
+  children,
+  tone = 'plaque',
+  className = '',
+  style,
+  label,
+  lang,
+  current = false,
+  pressed,
+  disabled = false,
+  pointerOnly = false,
+  icon,
+  iconSize = 40,
+  corner,
+}: TileProps) {
   const snap = useEngineSnapshot()
   const [flashes, setFlashes] = useState(0)
+  const [chosen, setChosen] = useState(false)
   const onSelectRef = useRef(onSelect)
-
+  const chosenTimer = useRef<number | null>(null)
   useEffect(() => {
     onSelectRef.current = onSelect
   }, [onSelect])
-
   useEffect(
     () =>
       engine.onSelect((tileId) => {
-        if (tileId !== id) return
+        if (tileId !== id || disabled) return
         setFlashes((n) => n + 1)
+        setChosen(true)
+        if (chosenTimer.current !== null) window.clearTimeout(chosenTimer.current)
+        chosenTimer.current = window.setTimeout(() => setChosen(false), CHOSEN_MS)
         onSelectRef.current()
       }),
-    [id],
+    [id, disabled],
   )
-
-  const hovered = snap.hoveredTileId === id
-  const scanned = snap.scanTileId === id
-
+  useEffect(
+    () => () => {
+      if (chosenTimer.current !== null) window.clearTimeout(chosenTimer.current)
+    },
+    [],
+  )
+  // A disabled or pointer-only tile carries no data-tile-id, so the head pointer cannot hit it.
+  const headTarget = !pointerOnly && !disabled
+  const hovered = headTarget && snap.hoveredTileId === id
+  const scanned = headTarget && snap.scanTileId === id
   return (
     <button
       type="button"
-      data-tile-id={id}
+      data-tile-id={headTarget ? id : undefined}
+      data-tile-key={id}
       aria-label={label}
+      aria-current={current ? 'page' : undefined}
+      aria-pressed={pressed}
+      aria-disabled={disabled || undefined}
       lang={lang}
-      onClick={() => engine.select(id, 'click')}
+      style={style}
+      onClick={() => {
+        if (!disabled) engine.select(id, 'click')
+      }}
       className={[
-        'group relative isolate flex min-h-[120px] min-w-[120px] items-center justify-center overflow-hidden rounded-2xl px-5 py-4 text-center',
-        'transition-[transform,box-shadow,border-color] duration-200 ease-out outline-none',
-        TONES[tone],
-        hovered ? 'scale-[1.02] border-glow! shadow-[0_0_0_2px_var(--color-glow),0_0_42px_-6px_rgb(255_200_110/0.7)]' : '',
-        scanned ? 'shadow-[0_0_0_4px_var(--color-glow),0_0_48px_-4px_rgb(255_200_110/0.85)]' : '',
+        'tile tile-motion min-h-[120px] min-w-[120px]',
+        tone,
+        hovered ? 'is-hovered' : '',
+        scanned ? 'is-scanned' : '',
+        chosen ? 'is-chosen' : '',
+        current ? 'is-current' : '',
+        disabled ? 'is-disabled' : '',
         className,
-      ].join(' ')}
+      ]
+        .filter(Boolean)
+        .join(' ')}
     >
-      {/* Candlelight pooling under the planchette while it rests here. */}
-      <span
-        aria-hidden
-        className={`pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_50%_60%,rgb(255_200_110/0.22),transparent_65%)] transition-opacity duration-300 ${hovered || scanned ? 'opacity-100' : 'opacity-0'}`}
-      />
-      {/* Dwell progress, written by the engine as --dwell (0..1) without re-rendering. */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-1.5 origin-left bg-gradient-to-r from-brass-500 via-glow to-brass-200"
-        style={{ transform: 'scaleX(var(--dwell, 0))' }}
-      />
-      {flashes > 0 && <span key={flashes} aria-hidden className="flash pointer-events-none absolute inset-0 rounded-2xl" />}
-      <span className="relative">{children}</span>
+      <span aria-hidden className="tile-pool tile-motion" />
+      <span aria-hidden className="tile-dwell" />
+      {flashes > 0 && <span key={flashes} aria-hidden className="tile-flash flash" />}
+      {current && (
+        <span aria-hidden className="tile-badge">
+          <Icon name="check" size={18} />
+        </span>
+      )}
+      <span className="tile-content">
+        {icon && <Icon name={icon} size={iconSize} />}
+        {children}
+      </span>
+      {corner}
     </button>
   )
 }

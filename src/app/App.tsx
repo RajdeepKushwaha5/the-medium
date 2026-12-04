@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { engine } from '@/input/inputEngine.ts'
+import { createCalibrationSource } from '@/input/calibrationSource.ts'
 import { useEngineSnapshot } from '@/input/useEngine.ts'
 import { unlockAudio } from '@/safety/alarm.ts'
 import { loadCalibration } from '@/profile/profile.ts'
@@ -8,19 +9,32 @@ import { SettingsPanel } from '@/settings/SettingsPanel.tsx'
 import { partnerListener } from '@/voice/listen.ts'
 import { stopSpeaking } from '@/voice/speak.ts'
 import CameraPermission from '@/onboarding/CameraPermission.tsx'
-import CalibrationFlow, { type PoseSource } from '@/onboarding/CalibrationFlow.tsx'
+import CalibrationFlow from '@/onboarding/CalibrationFlow.tsx'
 import { Board } from '@/board/Board.tsx'
 import { PlanchetteCursor } from '@/board/PlanchetteCursor.tsx'
-import { DebugOverlay, EmergencyOverlay, FaceLostBanner, LoadingScreen } from '@/board/Overlays.tsx'
+import { DebugOverlay } from '@/board/DebugOverlay.tsx'
+import { EmergencyOverlay } from '@/board/EmergencyOverlay.tsx'
+import { LoadingScreen } from '@/onboarding/LoadingScreen.tsx'
+import { ModelErrorScreen } from '@/onboarding/ModelErrorScreen.tsx'
+import { FaceLostBanner } from '@/board/FaceLostBanner.tsx'
+import { useDensity } from './density.ts'
+import { requestFullscreen } from './fullscreen.ts'
 import { Landing } from './Landing.tsx'
+import { WindowTooSmall } from './WindowTooSmall.tsx'
 
 type Screen = 'landing' | 'camera' | 'loading' | 'calibrate' | 'board'
+
+/** What calibration may ask of the engine: pose, blinks, positioning and a preview. No camera pixels (R22). */
+const calibrationSource = createCalibrationSource(engine)
 
 export default function App() {
   const settings = useSettings()
   const speaker = useSpeaker()
   const snap = useEngineSnapshot()
+  const density = useDensity()
   const [screen, setScreen] = useState<Screen>('landing')
+  /** After face tracking failed, the camera screen asks at once: the permission is already given. */
+  const [autoRequest, setAutoRequest] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
   // Keep the engine in step with the caregiver's settings.
@@ -80,25 +94,6 @@ export default function App() {
     }
   }, [screen, snap.status])
 
-  const poseSource = useMemo<PoseSource>(
-    () => ({
-      getPose: () => {
-        const raw = engine.getRawFrame()
-        return raw ? { yaw: raw.yaw, pitch: raw.pitch, faceLost: raw.faceLost } : { yaw: 0, pitch: 0, faceLost: true }
-      },
-      getBlinks: () => {
-        const raw = engine.getRawFrame()
-        return { blinkLeft: raw?.blinkLeft ?? 0, blinkRight: raw?.blinkRight ?? 0 }
-      },
-      videoEl: screen === 'calibrate' ? engine.getVideoElement() : null,
-      getFaceInfo: () => ({
-        faceLost: engine.getRawFrame()?.faceLost ?? true,
-        faceWidthFraction: engine.getFaceWidthFraction(),
-      }),
-    }),
-    [screen],
-  )
-
   const startMouse = useCallback(() => {
     engine.startMouse()
     setScreen('board')
@@ -115,45 +110,45 @@ export default function App() {
 
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
 
+  const startCamera = useCallback(() => {
+    // Best effort: a refusal changes nothing (R4.5).
+    void requestFullscreen()
+    setAutoRequest(false)
+    setScreen('camera')
+  }, [])
+  const retryCamera = useCallback(() => {
+    engine.stop()
+    setAutoRequest(true)
+    setScreen('camera')
+  }, [])
   let content
-  if (screen === 'landing') {
-    content = <Landing onStartCamera={() => setScreen('camera')} onStartMouse={startMouse} />
+  if (screen !== 'landing' && density === 'tooSmall') {
+    content = <WindowTooSmall />
+  } else if (screen === 'landing') {
+    // One Start button; the mouse path is offered on the camera screen (R5.3).
+    content = <Landing onStart={startCamera} />
   } else if (screen === 'camera') {
     content = (
-      <>
-        <CameraPermission
-          onGranted={(stream) => {
-            void engine.startCamera(stream)
-            setScreen('loading')
-          }}
-        />
-        <div className="fixed inset-x-0 bottom-6 flex justify-center gap-3">
-          <button type="button" onClick={() => setScreen('landing')} className="rounded-full border border-brass-700 px-5 py-2.5 text-parchment/80">
-            Back
-          </button>
-          <button type="button" onClick={startMouse} className="rounded-full border border-brass-500 px-5 py-2.5 text-brass-300">
-            Use the mouse instead
-          </button>
-        </div>
-      </>
+      <CameraPermission
+        autoRequest={autoRequest}
+        onGranted={(stream) => {
+          void engine.startCamera(stream)
+          setScreen('loading')
+        }}
+        onMouse={startMouse}
+        onBack={() => setScreen('landing')}
+      />
     )
   } else if (screen === 'loading') {
     content =
       snap.status === 'error' ? (
-        <div className="wood flex h-dvh flex-col items-center justify-center gap-6 px-6 text-center">
-          <p className="engraved text-2xl">{snap.error}</p>
-          <p className="max-w-md text-parchment/80">You can still use the board with a mouse, a keyboard or a single switch.</p>
-          <button type="button" onClick={startMouse} className="rounded-2xl border border-brass-300 bg-gradient-to-b from-brass-300 to-brass-500 px-7 py-4 font-bold text-wood-900">
-            Use the mouse instead
-          </button>
-        </div>
+        <ModelErrorScreen detail={snap.error} onRetry={retryCamera} onMouse={startMouse} />
       ) : (
         <LoadingScreen message="Waking the planchette..." />
-      )
-  } else if (screen === 'calibrate') {
+      )  } else if (screen === 'calibrate') {
     content = (
       <CalibrationFlow
-        poseSource={poseSource}
+        source={calibrationSource}
         onComplete={(data) => {
           engine.setCalibration(data)
           setScreen('board')

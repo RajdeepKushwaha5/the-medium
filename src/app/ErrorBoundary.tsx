@@ -1,15 +1,26 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { Icon } from '@/board/icons.tsx'
+
+export const CRASH_TITLE = 'Something went wrong.'
+export const CRASH_SAVED = 'Your settings and calibration are saved.'
+export const RESTART_LABEL = 'Restart the board'
+
+interface Props {
+  children: ReactNode
+  /** What Restart does. Reloads the page; tests pass their own. */
+  onRestart?: () => void
+}
 
 interface State {
   failed: boolean
 }
 
 /**
- * A crash must never leave a blank screen in front of someone who cannot
- * reach a keyboard. This shows a large restart button instead; the alarm
+ * A crash must never leave a blank screen in front of someone who cannot reach a keyboard
+ * (board-ui R18.1). This shows a 160 px restart button in the wood and brass style. The alarm
  * module lives outside React, so an alarm already sounding keeps sounding.
  */
-export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
+export class ErrorBoundary extends Component<Props, State> {
   state: State = { failed: false }
 
   static getDerivedStateFromError(): State {
@@ -20,16 +31,24 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
     console.error('[planchette] screen crashed', error, info.componentStack)
   }
 
+  private readonly restart = (): void => {
+    if (this.props.onRestart) this.props.onRestart()
+    else window.location.reload()
+  }
+
   render(): ReactNode {
     if (!this.state.failed) return this.props.children
     return (
-      <div className="wood flex h-dvh flex-col items-center justify-center gap-6 px-6 text-center">
-        <p className="engraved text-3xl">Something went wrong.</p>
-        <p className="max-w-md text-lg text-parchment/80">The board needs a moment to restart. Your settings and calibration are saved.</p>
-        <button type="button" onClick={() => window.location.reload()} className="min-h-[120px] min-w-[240px] rounded-2xl border border-brass-300 bg-gradient-to-b from-brass-300 to-brass-500 px-8 py-5 text-xl font-bold text-wood-900">
-          Restart the board
+      <main className="wood flex h-dvh flex-col items-center justify-center gap-6 px-6 text-center text-parchment" data-screen="error">
+        <span aria-hidden className="text-ember">
+          <Icon name="warning" size={72} />
+        </span>
+        <h1 className="engraved t-display-lg">{CRASH_TITLE}</h1>
+        <p className="t-body max-w-xl">{CRASH_SAVED}</p>
+        <button type="button" onClick={this.restart} className="plate-btn brass is-tall">
+          {RESTART_LABEL}
         </button>
-      </div>
+      </main>
     )
   }
 }

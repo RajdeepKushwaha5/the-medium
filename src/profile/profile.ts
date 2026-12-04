@@ -1,15 +1,17 @@
 /**
  * profile.ts
- * Speaker profile schema and IndexedDB persistence.
- * This is the single source of truth for all persisted user data.
+ * The speaker profile: the single source of truth for everything Planchette saves on this device
+ * (speaker details, settings, phrase use counts, calibration). Saved in IndexedDB; see
+ * profileStore.ts for the store and the writer, migrate.ts for the move from older versions.
+ * Only src/profile touches IndexedDB or localStorage (structure.md).
  */
-
 import type { PointerCalibration } from '@/input/pointer.ts'
+import { profileStore } from './profileStore.ts'
+import type { DeviceSettings, Language } from './settingsSchema.ts'
 
 // ---------------------------------------------------------------------------
 // Schema
 // ---------------------------------------------------------------------------
-
 export interface CalibrationData {
   /** Calibration-driven direction anchors for pointer mapping. */
   pointer: PointerCalibration
@@ -27,78 +29,44 @@ export interface CalibrationData {
   blinkClosedThreshold: number
 }
 
+/** Schema version 2. Version 1 records (name, language, calibration, usualPhrases) are upgraded on load. */
 export interface SpeakerProfile {
+  version: 2
+  // Speaker data: the only definition of it.
   name: string
-  language: 'en' | 'hi'
-  calibration: CalibrationData | null
+  language: Language
+  /** People in their life, e.g. "Asha (daughter)". */
+  people: string[]
+  /** Things they like, e.g. "cricket". */
+  likes: string[]
+  /** Things they often say. */
   usualPhrases: string[]
+  // Learned and device data.
+  calibration: CalibrationData | null
+  /** Phrase id to the number of times it was chosen. */
+  usage: Record<string, number>
+  settings: DeviceSettings
+  // Migration bookkeeping.
+  /** The old localStorage entries were read into this profile. */
+  migratedFromLocalStorage: boolean
+  /** The old localStorage entries were deleted, after the profile was written and read back. */
+  legacyKeysCleared: boolean
 }
 
-const DEFAULT_PROFILE: SpeakerProfile = {
-  name: '',
-  language: 'en',
-  calibration: null,
-  usualPhrases: [],
-}
+export type { DeviceSettings, Language } from './settingsSchema.ts'
+export { profileStore } from './profileStore.ts'
 
 // ---------------------------------------------------------------------------
-// IndexedDB helpers
+// Calibration
 // ---------------------------------------------------------------------------
-
-const DB_NAME = 'planchette'
-const DB_VERSION = 1
-const STORE_PROFILE = 'profile'
-const PROFILE_KEY = 'speaker'
-
-function openDB(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, DB_VERSION)
-    req.onupgradeneeded = () => {
-      const db = req.result
-      if (!db.objectStoreNames.contains(STORE_PROFILE)) {
-        db.createObjectStore(STORE_PROFILE)
-      }
-    }
-    req.onsuccess = () => resolve(req.result)
-    req.onerror = () => reject(req.error)
-  })
-}
-
-export async function loadProfile(): Promise<SpeakerProfile> {
-  try {
-    const db = await openDB()
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_PROFILE, 'readonly')
-      const store = tx.objectStore(STORE_PROFILE)
-      const req = store.get(PROFILE_KEY)
-      req.onsuccess = () => {
-        const val = req.result as SpeakerProfile | undefined
-        resolve(val ?? { ...DEFAULT_PROFILE })
-      }
-      req.onerror = () => reject(req.error)
-    })
-  } catch {
-    return { ...DEFAULT_PROFILE }
-  }
-}
-
-export async function saveProfile(profile: SpeakerProfile): Promise<void> {
-  const db = await openDB()
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_PROFILE, 'readwrite')
-    const store = tx.objectStore(STORE_PROFILE)
-    const req = store.put(profile, PROFILE_KEY)
-    req.onsuccess = () => resolve()
-    req.onerror = () => reject(req.error)
-  })
-}
-
-export async function saveCalibration(calibration: CalibrationData): Promise<void> {
-  const profile = await loadProfile()
-  await saveProfile({ ...profile, calibration })
-}
-
+/** The saved calibration, or null. Waits for the profile to load first. */
 export async function loadCalibration(): Promise<CalibrationData | null> {
-  const profile = await loadProfile()
-  return profile.calibration
+  await profileStore.hydrate()
+  return profileStore.get().calibration
+}
+
+/** Saves the calibration and resolves once it is written. Rejects when nothing could be saved. */
+export async function saveCalibration(calibration: CalibrationData): Promise<void> {
+  profileStore.update({ calibration })
+  await profileStore.flush()
 }

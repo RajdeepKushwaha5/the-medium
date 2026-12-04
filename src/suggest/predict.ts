@@ -1,7 +1,7 @@
 /**
  * predict.ts
- * Word prediction for the letter board: after each letter, the four most
- * likely words that start with what has been typed. Names and phrases from
+ * Word prediction for the letter board: after each letter, four words. The ones
+ * that start with what has been typed come first, then common words. Names and phrases from
  * the speaker's profile come first, because they are the words this person
  * actually needs.
  */
@@ -24,25 +24,30 @@ const COMMON_WORDS = [
 
 export const PREDICTION_COUNT = 4
 
-/** Up to four words that start with the current partial word. */
+/**
+ * Always four words, so the letter board never shows an empty slot. Words that start with the
+ * current partial word come first (the speaker's own words before the common ones). Any slots left
+ * are filled with the speaker's other words, then the most common words. After a space, or with
+ * nothing typed, that gives four likely next words.
+ */
 export function predictWords(typed: string, personalWords: string[] = []): string[] {
   const parts = typed.toLowerCase().split(/\s+/)
   const partial = parts[parts.length - 1] ?? ''
-  if (!partial) return []
-
   const seen = new Set<string>()
   const out: string[] = []
   const pool = [...personalWords.map((w) => w.toLowerCase()), ...COMMON_WORDS]
-  for (const word of pool) {
-    if (out.length >= PREDICTION_COUNT) break
-    if (word.length <= partial.length || !word.startsWith(partial) || seen.has(word)) continue
-    seen.add(word)
-    out.push(word)
+  const take = (accept: (word: string) => boolean): void => {
+    for (const word of pool) {
+      if (out.length >= PREDICTION_COUNT) return
+      if (seen.has(word) || word === partial || !accept(word)) continue
+      seen.add(word)
+      out.push(word)
+    }
   }
+  if (partial) take((word) => word.length > partial.length && word.startsWith(partial))
+  take(() => true)
   return out
-}
-
-/** Replaces the partial word at the end of the message with the chosen word, plus a space. */
+}/** Replaces the partial word at the end of the message with the chosen word, plus a space. */
 export function completeWord(typed: string, word: string): string {
   const trimmedEnd = typed.replace(/\S*$/, '')
   return `${trimmedEnd}${word} `

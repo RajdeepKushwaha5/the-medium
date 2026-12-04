@@ -4,75 +4,106 @@
  *
  * When the partner speaks, offline suggestions appear at once (never an empty
  * board), then, if cloud suggestions are on, AI replies replace them when
- * they arrive. A late AI answer to an older question is ignored.
+ * they arrive. A late AI answer to an older question is ignored. New replies
+ * never replace the tiles under the speaker's pointer while a selection is
+ * building: they wait until the progress ring is back at zero (board-ui R9.2).
  */
-
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { engine } from '@/input/inputEngine.ts'
 import { rankOffline, type Suggestion } from '@/suggest/ranking.ts'
 import { fetchAiReplies } from '@/suggest/modelClient.ts'
-import { listOf, type Settings, type SpeakerDetails } from '@/settings/store.ts'
-import { speak } from '@/voice/speak.ts'
+import { profileStore } from '@/profile/profileStore.ts'
+import { useProfile } from '@/profile/useProfile.ts'
+import type { Settings, SpeakerData } from '@/profile/settingsSchema.ts'
+import { speak, stopSpeaking } from '@/voice/speak.ts'
 import type { Turn } from '../../shared/suggestSchema.ts'
 
-const USAGE_KEY = 'planchette:usage:v1'
 const HISTORY_LIMIT = 30
 const HISTORY_SENT = 6
-
-function loadUsage(): Record<string, number> {
-  try {
-    const raw: unknown = JSON.parse(window.localStorage.getItem(USAGE_KEY) ?? '{}')
-    if (!raw || typeof raw !== 'object') return {}
-    return Object.fromEntries(
-      Object.entries(raw as Record<string, unknown>).filter((e): e is [string, number] => typeof e[1] === 'number'),
-    )
-  } catch {
-    return {}
-  }
-}
-
-function saveUsage(usage: Record<string, number>): void {
-  try {
-    window.localStorage.setItem(USAGE_KEY, JSON.stringify(usage))
-  } catch {
-    // Storage blocked: usage only lasts this session.
-  }
-}
+/** A sentence that could not be spoken stays on screen this long, so the partner can read it (R13.3). */
+export const SPEAK_FAILED_MS = 8000
 
 export interface Conversation {
   heard: string
   history: Turn[]
   suggestions: Suggestion[]
   thinking: boolean
+  /** Whether the last request for smart replies returned replies. null before the first request. */
+  lastRequestOk: boolean | null
+  /** A sentence is being spoken aloud now. */
+  speaking: boolean
+  /** The sentence being spoken, or the one that could not be spoken. Empty when neither. */
+  spokenText: string
+  /** The last sentence could not be spoken (no speech in this browser, or the engine failed). */
+  speakFailed: boolean
   partnerSaid: (text: string) => void
   say: (text: string, suggestionId?: string) => void
   repeatLast: () => void
+  /** Cuts off the speech now. */
+  stop: () => void
 }
 
-export function useConversation(settings: Settings, speaker: SpeakerDetails): Conversation {
+interface Spoken {
+  text: string
+  failed: boolean
+}
+
+export function useConversation(settings: Settings, speaker: SpeakerData): Conversation {
   const [heard, setHeard] = useState('')
   const [history, setHistory] = useState<Turn[]>([])
-  const [usage, setUsage] = useState<Record<string, number>>(loadUsage)
+  // How often each bank phrase was chosen. It lives in the profile, which saves it (R24).
+  const usage = useProfile((p) => p.usage)
   const [thinking, setThinking] = useState(false)
+  const [lastRequestOk, setLastRequestOk] = useState<boolean | null>(null)
+  const [spoken, setSpoken] = useState<Spoken | null>(null)
   const requestId = useRef(0)
-
-  const personal = listOf(speaker.phrases)
+  const personal = speaker.usualPhrases
   const rank = useCallback(
     (text: string): Suggestion[] => rankOffline({ heard: text, language: settings.language, usage, personal }),
-    // personal is derived from speaker.phrases; listing the string keeps the dependency stable.
+    // personal is the profile's list of usual phrases; its identity changes only when the list does.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [settings.language, usage, speaker.phrases],
+    [settings.language, usage, speaker.usualPhrases],
   )
-
   const [suggestions, setSuggestions] = useState<Suggestion[]>(() => rank(''))
+
+  // Replies that arrive while a selection is building wait here (R9.2).
+  const progress = useRef(0)
+  const waiting = useRef<Suggestion[] | null>(null)
+  useEffect(
+    () =>
+      engine.onFrame((frame) => {
+        progress.current = frame.progress
+        if (frame.progress === 0 && waiting.current) {
+          const next = waiting.current
+          waiting.current = null
+          setSuggestions(next)
+        }
+      }),
+    [],
+  )
+  /** Replies that arrive by themselves. They wait while the pointer is mid selection. */
+  const arrive = useCallback((next: Suggestion[]): void => {
+    if (progress.current > 0) {
+      waiting.current = next
+    } else {
+      waiting.current = null
+      setSuggestions(next)
+    }
+  }, [])
+  /** Replies the speaker asked for (after choosing one): at once. */
+  const replaceNow = useCallback((next: Suggestion[]): void => {
+    waiting.current = null
+    setSuggestions(next)
+  }, [])
 
   // Language or profile changes re-rank what is on screen.
   useEffect(() => {
     requestId.current += 1
     setThinking(false)
-    setSuggestions(rank(heard))
+    replaceNow(rank(heard))
     // Only re-rank when the inputs to ranking change, not on every new utterance.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings.language, speaker.phrases])
+  }, [settings.language, speaker.usualPhrases])
 
   const partnerSaid = useCallback(
     (text: string) => {
@@ -81,9 +112,9 @@ export function useConversation(settings: Settings, speaker: SpeakerDetails): Co
       const nextHistory: Turn[] = [...history, { who: 'partner' as const, text: clean }].slice(-HISTORY_LIMIT)
       setHeard(clean)
       setHistory(nextHistory)
-      setSuggestions(rank(clean))
-
+      arrive(rank(clean))
       if (!settings.cloudSuggestions) {
+        requestId.current += 1
         setThinking(false)
         return
       }
@@ -95,46 +126,96 @@ export function useConversation(settings: Settings, speaker: SpeakerDetails): Co
         language: settings.language,
         speaker: {
           name: speaker.name,
-          people: listOf(speaker.people),
-          likes: listOf(speaker.likes),
+          people: speaker.people,
+          likes: speaker.likes,
           phrases: personal,
         },
       }).then((replies) => {
         if (id !== requestId.current) return
         setThinking(false)
-        if (replies) setSuggestions(replies.map((r, i) => ({ id: `ai-${id}-${i}`, text: r, source: 'ai' as const })))
+        setLastRequestOk(replies !== null)
+        if (replies) arrive(replies.map((r, i) => ({ id: `ai-${id}-${i}`, text: r, source: 'ai' as const })))
       })
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [history, rank, settings.cloudSuggestions, settings.language, speaker.name, speaker.people, speaker.likes, speaker.phrases],
+    [history, rank, arrive, settings.cloudSuggestions, settings.language, speaker.name, speaker.people, speaker.likes, speaker.usualPhrases],
+  )
+
+  // Speaking: the sentence stays visible while it is spoken, and for a while if it could not be.
+  const speechToken = useRef(0)
+  const failTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const clearFailTimer = useCallback((): void => {
+    if (failTimer.current !== null) {
+      clearTimeout(failTimer.current)
+      failTimer.current = null
+    }
+  }, [])
+  useEffect(() => clearFailTimer, [clearFailTimer])
+
+  const speakText = useCallback(
+    (text: string): void => {
+      const token = ++speechToken.current
+      clearFailTimer()
+      setSpoken({ text, failed: false })
+      void speak(text, { language: settings.language, voiceURI: settings.voiceURI, rate: settings.speechRate }).then((result) => {
+        // A newer sentence, or Stop, took over.
+        if (token !== speechToken.current) return
+        if (result === 'unsupported' || result === 'failed') {
+          setSpoken({ text, failed: true })
+          failTimer.current = setTimeout(() => {
+            failTimer.current = null
+            if (token === speechToken.current) setSpoken(null)
+          }, SPEAK_FAILED_MS)
+        } else {
+          setSpoken(null)
+        }
+      })
+    },
+    [clearFailTimer, settings.language, settings.voiceURI, settings.speechRate],
   )
 
   const say = useCallback(
     (text: string, suggestionId?: string) => {
       const clean = text.trim()
       if (!clean) return
-      void speak(clean, { language: settings.language, voiceURI: settings.voiceURI, rate: settings.speechRate })
+      speakText(clean)
       setHistory((h) => [...h, { who: 'speaker' as const, text: clean }].slice(-HISTORY_LIMIT))
       if (suggestionId && !suggestionId.startsWith('ai-')) {
-        setUsage((u) => {
-          const next = { ...u, [suggestionId]: (u[suggestionId] ?? 0) + 1 }
-          saveUsage(next)
-          return next
-        })
+        profileStore.update((p) => ({ usage: { ...p.usage, [suggestionId]: (p.usage[suggestionId] ?? 0) + 1 } }))
       }
       // The question is answered: the board goes back to general replies.
       requestId.current += 1
       setThinking(false)
       setHeard('')
-      setSuggestions(rank(''))
+      replaceNow(rank(''))
     },
-    [rank, settings.language, settings.voiceURI, settings.speechRate],
+    [rank, speakText, replaceNow],
   )
 
   const repeatLast = useCallback(() => {
     const last = [...history].reverse().find((t) => t.who === 'speaker')
-    if (last) void speak(last.text, { language: settings.language, voiceURI: settings.voiceURI, rate: settings.speechRate })
-  }, [history, settings.language, settings.voiceURI, settings.speechRate])
+    if (last) speakText(last.text)
+  }, [history, speakText])
 
-  return { heard, history, suggestions, thinking, partnerSaid, say, repeatLast }
+  const stop = useCallback(() => {
+    speechToken.current += 1
+    clearFailTimer()
+    stopSpeaking()
+    setSpoken(null)
+  }, [clearFailTimer])
+
+  return {
+    heard,
+    history,
+    suggestions,
+    thinking,
+    lastRequestOk,
+    speaking: spoken !== null && !spoken.failed,
+    spokenText: spoken?.text ?? '',
+    speakFailed: spoken?.failed ?? false,
+    partnerSaid,
+    say,
+    repeatLast,
+    stop,
+  }
 }
