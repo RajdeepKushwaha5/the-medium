@@ -10,12 +10,25 @@ import type { Language } from '@/profile/settingsSchema.ts'
 export type PhraseKind = 'yes' | 'no' | 'maybe' | 'feeling' | 'need' | 'social' | 'request'
 
 export interface Phrase {
-  id: string
+  id: PhraseId
   kind: PhraseKind
   en: string
   hi: string
   tags: string[]
 }
+
+/** Every phrase id, in the order the bank defines them. The single source of the id list: the
+ * `PHRASES` array below is typed against it, and the language packs (`src/lang/`) import it rather
+ * than retyping the ids by hand, so the two can never drift apart. */
+export const PHRASE_IDS = [
+  'yes-please', 'yes', 'yes-thanks', 'no-thanks', 'no', 'not-now', 'a-little', 'not-sure', 'ask-later',
+  'feel-good', 'feel-tired', 'feel-ok', 'feel-low', 'pain', 'pain-where',
+  'water', 'tea', 'hungry', 'not-hungry', 'toilet', 'move-me', 'too-hot', 'too-cold',
+  'window-open', 'window-closed', 'medicine', 'sleep', 'lights', 'tv', 'music', 'wait', 'repeat', 'slower',
+  'call-family', 'doctor',
+  'thank-you', 'love-you', 'good-morning', 'hello', 'stay', 'bye', 'funny', 'tell-more',
+] as const
+export type PhraseId = (typeof PHRASE_IDS)[number]
 
 export const PHRASES: Phrase[] = [
   // Answers
@@ -72,8 +85,13 @@ export const PHRASES: Phrase[] = [
 
 /** The quick needs page (brief: pain, water, toilet, move me, too hot, too cold, yes, no, stop). */
 export const QUICK_NEED_IDS = ['pain', 'water', 'toilet', 'move-me', 'too-hot', 'too-cold', 'yes', 'no', 'wait'] as const
+export type QuickNeedId = (typeof QUICK_NEED_IDS)[number]
 
 export function phraseText(phrase: Phrase, language: Language): string {
+  // Kept as a direct field read, not packFor(language).phrases[...]: en.ts and hi.ts build their
+  // phrases field FROM this function (see src/lang/en.ts, src/lang/hi.ts), so routing it through
+  // the registry here would be circular. phraseText stays the one, non-circular source of truth;
+  // every pack, and anything that wants phrase text in a given language, reads through it.
   return language === 'hi' ? phrase.hi : phrase.en
 }
 

@@ -1,5 +1,6 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import { useViewportSize } from '@/app/density.ts'
+import type { Language } from '@/profile/settingsSchema.ts'
 import { completeWord, predictWords } from '@/suggest/predict.ts'
 import { Tile } from './Tile.tsx'
 import { spellLayoutForWidth, SYMBOL_KEYS, type Slot } from './spellLayout.ts'
@@ -15,6 +16,10 @@ interface SpellProps {
   onMessage: (next: string) => void
   /** Words from the speaker's profile (people, likes) that prediction should know. */
   personalWords: string[]
+  /** The speaker's language, so word prediction uses the matching pack's common words
+   * (language-packs spec, task 7). Defaults to English for any caller written before this field
+   * existed, keeping R2.1 (no visible change). */
+  language?: Language
   /** Speak the message. The board clears it and returns to the replies. */
   onSpeak: (text: string) => void
   onBack: () => void
@@ -35,11 +40,11 @@ function place(slot: Slot): CSSProperties {
  * more the grid is 10 columns by 4 rows, below that 7 by 5, so every key is 120 px or more.
  * More opens a page with the marks and Clear.
  */
-export function Spell({ className = 'wood', message, onMessage, personalWords, onSpeak, onBack, onHelp }: SpellProps) {
+export function Spell({ className = 'wood', message, onMessage, personalWords, language = 'en', onSpeak, onBack, onHelp }: SpellProps) {
   const { width } = useViewportSize()
   const layout = useMemo(() => spellLayoutForWidth(width), [width])
   const [symbols, setSymbols] = useState(false)
-  const predictions = predictWords(message, personalWords)
+  const predictions = predictWords(message, personalWords, language)
   const canSpeak = message.trim().length > 0
 
   const bar = (

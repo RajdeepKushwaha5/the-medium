@@ -176,6 +176,7 @@ export function Board({ settings, speaker, onOpenSettings }: BoardProps) {
           }}
           onBack={() => setPage('replies')}
           onHelp={() => engine.triggerEmergency()}
+          language={settings.language}
         />
         {dialog}
         {status}

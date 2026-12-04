@@ -10,6 +10,7 @@
  */
 
 import { useSyncExternalStore } from 'react'
+import { packFor } from '@/lang/registry.ts'
 import type { Language } from '@/profile/settingsSchema.ts'
 import { onSpeakingChange } from './speak.ts'
 
@@ -42,8 +43,6 @@ export interface ListenState {
 
 const RESUME_AFTER_SPEAKING_MS = 350
 const RESTART_DELAY_MS = 250
-
-const LANG_TAG: Record<Language, string> = { en: 'en-IN', hi: 'hi-IN' }
 
 function getCtor(): RecognitionCtor | null {
   const w = window as unknown as { SpeechRecognition?: RecognitionCtor; webkitSpeechRecognition?: RecognitionCtor }
@@ -109,7 +108,7 @@ class PartnerListener {
     const Ctor = getCtor()
     if (!Ctor) return
     const rec = new Ctor()
-    rec.lang = LANG_TAG[this.language]
+    rec.lang = packFor(this.language).recognitionTag
     rec.continuous = true
     rec.interimResults = true
 

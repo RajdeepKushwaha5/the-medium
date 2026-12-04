@@ -46,6 +46,17 @@ describe('EmergencyOverlay (R17)', () => {
     const line = screen.getByText(HELP_WORDS.hi)
     expect(line.getAttribute('lang')).toBe('hi')
   })
+  it('shows the Hindi alert title and instruction in Hindi, not English (closes review-three-chairs E-01)', () => {
+    render(<EmergencyOverlay settings={hi} />)
+    open()
+    const heading = screen.getByRole('heading')
+    expect(heading.textContent).not.toBe('HELP NEEDED')
+    expect(/[\u0900-\u097F]/.test(heading.textContent ?? '')).toBe(true)
+    expect(screen.queryByText(HELP_SENTENCE)).toBeNull()
+    const instruction = document.getElementById('sos-text')
+    expect(instruction?.getAttribute('lang')).toBe('hi')
+    expect(/[\u0900-\u097F]/.test(instruction?.textContent ?? '')).toBe(true)
+  })
   it('speaks at once and every 6 seconds, in the chosen language', () => {
     render(<EmergencyOverlay settings={hi} />)
     open()

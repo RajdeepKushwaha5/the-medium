@@ -6,10 +6,17 @@
  * No DOM, no storage: pure functions.
  */
 import { DEFAULT_DWELL_MS, MAX_DWELL_MS, MIN_DWELL_MS, type GestureMode } from '@/input/gestures.ts'
+import { installedLanguageCodes } from '@/lang/registry.ts'
 import type { EmergencyTrigger } from '@/safety/emergency.ts'
 import type { CalibrationData, SpeakerProfile } from './profile.ts'
 
-export type Language = 'en' | 'hi'
+/**
+ * A plain string, not a fixed union: any key present in the language pack registry is a valid
+ * language (language-packs spec, R5.1). This widening, not narrowing, is why every existing
+ * `Language`-typed call site keeps compiling unchanged: 'en' | 'hi' was already assignable to
+ * `string`, and nothing here required the narrower type.
+ */
+export type Language = string
 
 /** Caregiver and device preferences. The speaker's language lives on the profile, once. */
 export interface DeviceSettings {
@@ -63,7 +70,7 @@ export const DEFAULT_SETTINGS: Settings = { ...DEFAULT_DEVICE_SETTINGS, language
 
 const MODES: GestureMode[] = ['dwell', 'longBlink', 'glance', 'switch']
 const TRIGGERS: EmergencyTrigger[] = ['lookUp', 'eyesClosed', 'off']
-const LANGUAGES: Language[] = ['en', 'hi']
+
 
 export function defaultProfile(): SpeakerProfile {
   return {
@@ -129,8 +136,10 @@ export function parseStringList(raw: unknown): string[] {
   return out
 }
 
+/** Any installed language pack's code is valid; anything else falls back to English (R5.1). This
+ * is the one place a new pack becomes a valid saved value, with no change to the logic itself. */
 export function parseLanguage(raw: unknown): Language {
-  return pick(raw, LANGUAGES, 'en')
+  return typeof raw === 'string' && installedLanguageCodes().includes(raw) ? raw : 'en'
 }
 
 export function parseDeviceSettings(raw: unknown): DeviceSettings {

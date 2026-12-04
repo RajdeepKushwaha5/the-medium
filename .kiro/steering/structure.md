@@ -37,6 +37,7 @@ planchette/
 │   │   ├── controls.tsx        # Shared controls: ChoiceGroup, ChoiceCard, SwitchRow, StepSlider, StepPicker, SectionHeader. Each at least 120 px in its smaller dimension (text fields excepted, R16.6).
 │   │   ├── store.ts            # Hooks over the profile for settings and speaker details (useSettings, useSpeaker, updateSettings, updateSpeaker). Saves nothing itself.
 │   │   ├── useListDraft.ts     # Text field state for a saved list: keeps a trailing comma while typing, saves the parsed list after a pause or on blur.
+│   │   ├── SettingsPanel.languages.test.tsx # A fake, invalid pack mocked into the registry is never offered as a language choice (language-packs R3.2).
 │   │   └── *.test.tsx          # controls, store, useListDraft, SettingsPanel, SettingsPanel speaker fields.
 │   │
 │   ├── input/
@@ -88,9 +89,10 @@ planchette/
 │   │
 │   ├── suggest/
 │   │   ├── modelClient.ts      # The only browser network call: POST to api/suggest with timeout, returns null on any failure.
-│   │   ├── phrases.ts          # Offline phrase bank in English and Hindi. Static data, not stored in IndexedDB.
+│   │   ├── phrases.ts          # Offline phrase bank. PHRASE_IDS and PhraseId are the one source of the id list; phraseText is the one non-circular reader of phrase.en / phrase.hi that the language packs build from. Static data, not stored in IndexedDB.
 │   │   ├── ranking.ts          # Offline reply ranking from what the partner said. Always four replies.
-│   │   ├── predict.ts          # Word prediction for the letter board. Always four words.
+│   │   ├── predict.ts          # Word prediction for the letter board. Always four words. Takes an optional language (default 'en') and reads that pack's common words from src/lang.
+│   │   ├── predict.test.ts     # predictWords with no language, with 'en', with 'hi', always four words, personal words first.
 │   │   └── *.test.ts           # modelClient, ranking.
 │   │
 │   ├── safety/
@@ -106,6 +108,18 @@ planchette/
 │   │   ├── settingsSchema.ts   # Settings, Language and SpeakerData types, defaults, and per field validators.
 │   │   ├── useProfile.ts       # useProfile(selector) and useProfileStorageMode hooks.
 │   │   └── *.test.ts           # migrate, settingsSchema, profileStore, profile, profile.indexeddb.
+│   │
+│   ├── lang/
+│   │   ├── types.ts            # The LanguagePack shape (language-packs spec): phrases, need labels, emergency text, voice tags, prediction words, direction, font note. Imports PhraseId and QuickNeedId from suggest/phrases.ts.
+│   │   ├── types.test.ts        # A full LanguagePack satisfies the type; a @ts-expect-error line pins that removing a required field is a compile error.
+│   │   ├── en.ts                # The English pack, built from the existing PHRASES, NEED_LABELS and voice tag data so its values cannot drift from the source (language-packs task 2).
+│   │   ├── en.test.ts           # Pins every English pack field against the pre-spec source: phrases, need labels, emergency sentence, voice tags, common words.
+│   │   ├── hi.ts                # The Hindi pack. Phrases, need labels and voice tags from the existing Hindi data; commonWords and the emergency title and instruction are new, real Hindi text marked machine drafted, needs a native speaker (fixes review-three-chairs E-01).
+│   │   ├── hi.test.ts           # Pins every pre-spec Hindi field against the source, and checks the two new fields (commonWords, emergency title and instruction) are real, non-empty Devanagari text.
+│   │   ├── registry.ts          # LANGUAGE_PACKS, packFor and installedLanguageCodes. Adding a language is registering its pack here (language-packs task 4).
+│   │   ├── validate.ts          # validatePack and validateRegistryConsistency: every required phrase and need id present, emergency text non-empty, phrase id sets match across packs (language-packs task 5).
+│   │   ├── registry.test.ts     # installedLanguageCodes, packFor's fallback, and that the real English and Hindi packs pass validatePack and validateRegistryConsistency: the build time check from R1.2.
+│   │   └── validate.test.ts     # validatePack's checks against a built fixture pack (missing phrase id, missing need id, empty or whitespace emergency text) and validateRegistryConsistency across two fixture packs.
 │   │
 │   ├── tour/
 │   │   ├── script.ts           # The 60 second tour's fixed script: three partner questions and four recorded replies each. Pure data, no imports.

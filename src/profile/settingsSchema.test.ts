@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { installedLanguageCodes } from '@/lang/registry.ts'
 import {
   DEFAULT_DEVICE_SETTINGS,
   defaultProfile,
@@ -6,6 +7,7 @@ import {
   MAX_LIST_ITEMS,
   parseCalibration,
   parseDeviceSettings,
+  parseLanguage,
   parseLegacySpeaker,
   parseProfile,
   parseSettings,
@@ -68,6 +70,24 @@ describe('parseDeviceSettings and parseSettings', () => {
     expect(parseSettings({ language: 'hi' }).language).toBe('hi')
     expect(parseSettings({ language: 'fr' }).language).toBe('en')
     expect('language' in parseDeviceSettings({ language: 'hi' })).toBe(false)
+  })
+})
+
+describe('parseLanguage (language-packs R5.1: any installed pack code is valid)', () => {
+  it('accepts every code the registry has installed today', () => {
+    for (const code of installedLanguageCodes()) expect(parseLanguage(code)).toBe(code)
+    expect(installedLanguageCodes().sort()).toEqual(['en', 'hi'])
+  })
+
+  it('falls back to English for a code that is not installed, such as a future Bengali pack not added yet', () => {
+    expect(parseLanguage('bn')).toBe('en')
+    expect(parseLanguage('xx')).toBe('en')
+  })
+
+  it('falls back to English for anything that is not a string', () => {
+    expect(parseLanguage(null)).toBe('en')
+    expect(parseLanguage(5)).toBe('en')
+    expect(parseLanguage(undefined)).toBe('en')
   })
 })
 

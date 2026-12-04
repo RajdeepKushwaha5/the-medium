@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useFocusTrap } from '@/app/useFocusTrap.ts'
 import { MAX_DWELL_MS, MIN_DWELL_MS, type GestureMode } from '@/input/gestures.ts'
+import { installedLanguageCodes, packFor } from '@/lang/registry.ts'
+import { validatePack } from '@/lang/validate.ts'
 import { useProfileStorageMode } from '@/profile/useProfile.ts'
 import type { EmergencyTrigger } from '@/safety/emergency.ts'
 import { startAlarm, stopAlarm } from '@/safety/alarm.ts'
+import { PHRASE_IDS, QUICK_NEED_IDS } from '@/suggest/phrases.ts'
 import { isSpeechSupported, listVoices, speak } from '@/voice/speak.ts'
 import { ChoiceGroup, SectionHeader, StepPicker, StepSlider, SwitchRow, type ChoiceOption } from './controls.tsx'
 import { MAX_SCAN_MS, MIN_SCAN_MS, settingsStore, updateSpeaker, useSettings, useSpeaker, type Language } from './store.ts'
@@ -27,10 +30,17 @@ const TRIGGERS: ChoiceOption<EmergencyTrigger>[] = [
   { value: 'eyesClosed', label: 'Eyes closed', hint: 'Three seconds with both eyes shut. Can fire if they fall asleep.' },
   { value: 'off', label: 'Off', hint: 'Only the Call for help tile.' },
 ]
-const LANGUAGES: ChoiceOption<Language>[] = [
-  { value: 'en', label: 'English' },
-  { value: 'hi', label: 'हिन्दी', lang: 'hi' },
-]
+/**
+ * Only installed packs that pass validation are offered (language-packs spec, R3.2): a pack
+ * missing required text, or with an empty emergency sentence or title, must never reach a
+ * caregiver as a choice. Built from the registry rather than hardcoded, so a new pack becomes
+ * selectable the moment it is registered, with no change to this file (R5.1).
+ */
+function availableLanguages(): ChoiceOption<Language>[] {
+  return installedLanguageCodes()
+    .filter((code) => validatePack(packFor(code), PHRASE_IDS, QUICK_NEED_IDS).length === 0)
+    .map((code) => ({ value: code, label: packFor(code).displayName, lang: code === 'en' ? undefined : code }))
+}
 const seconds = (v: number): string => `${v.toFixed(1)} s`
 /** The speaking speed in words, then the number (R16.4). */
 export function speedWords(rate: number): string {
@@ -139,7 +149,7 @@ export function SettingsPanel({ open, onClose, onRecalibrate, onExit }: Settings
               <SwitchRow label="Soft chime on each choice" checked={settings.chime} onChange={(chime) => settingsStore.set({ chime })} />
             </Section>
             <Section title="Voice">
-              <ChoiceGroup label="Language" value={settings.language} options={LANGUAGES} onChange={(language) => settingsStore.set({ language, voiceURI: null })} />
+              <ChoiceGroup label="Language" value={settings.language} options={availableLanguages()} onChange={(language) => settingsStore.set({ language, voiceURI: null })} />
               <StepPicker
                 label="Voice"
                 items={voiceItems}

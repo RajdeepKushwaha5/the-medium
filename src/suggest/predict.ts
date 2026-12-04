@@ -6,21 +6,8 @@
  * actually needs.
  */
 
-const COMMON_WORDS = [
-  'i', 'you', 'the', 'a', 'to', 'and', 'is', 'it', 'please', 'want', 'need', 'my', 'me', 'not',
-  'yes', 'no', 'can', 'do', 'have', 'help', 'water', 'thank', 'thanks', 'love', 'good', 'feel',
-  'pain', 'tired', 'sleep', 'eat', 'drink', 'hot', 'cold', 'more', 'less', 'now', 'later', 'today',
-  'tomorrow', 'here', 'there', 'what', 'when', 'where', 'who', 'why', 'how', 'that', 'this', 'with',
-  'for', 'of', 'in', 'on', 'at', 'up', 'down', 'off', 'out', 'go', 'come', 'call', 'tell', 'see',
-  'look', 'turn', 'move', 'bed', 'chair', 'window', 'door', 'light', 'music', 'tv', 'phone',
-  'doctor', 'nurse', 'medicine', 'toilet', 'bathroom', 'blanket', 'pillow', 'food', 'tea', 'coffee',
-  'juice', 'milk', 'hungry', 'thirsty', 'happy', 'sad', 'scared', 'angry', 'bored', 'okay', 'fine',
-  'better', 'worse', 'again', 'stop', 'wait', 'slow', 'fast', 'home', 'family', 'mother', 'father',
-  'son', 'daughter', 'wife', 'husband', 'friend', 'brother', 'sister', 'morning', 'night', 'time',
-  'please', 'sorry', 'hello', 'goodbye', 'mouth', 'head', 'back', 'leg', 'arm', 'hand', 'foot',
-  'itch', 'itchy', 'uncomfortable', 'position', 'news', 'cricket', 'match', 'book', 'read', 'open',
-  'close', 'closed', 'washroom', 'fan', 'ac', 'air', 'outside', 'walk', 'wheelchair', 'glasses',
-]
+import { packFor } from '@/lang/registry.ts'
+import type { Language } from '@/profile/settingsSchema.ts'
 
 export const PREDICTION_COUNT = 4
 
@@ -28,14 +15,16 @@ export const PREDICTION_COUNT = 4
  * Always four words, so the letter board never shows an empty slot. Words that start with the
  * current partial word come first (the speaker's own words before the common ones). Any slots left
  * are filled with the speaker's other words, then the most common words. After a space, or with
- * nothing typed, that gives four likely next words.
+ * nothing typed, that gives four likely next words. `language` picks which pack's common word
+ * list fills the remaining slots (language-packs spec, task 7); it defaults to English so every
+ * caller written before this spec keeps English behaviour unchanged (R2.1).
  */
-export function predictWords(typed: string, personalWords: string[] = []): string[] {
+export function predictWords(typed: string, personalWords: string[] = [], language: Language = 'en'): string[] {
   const parts = typed.toLowerCase().split(/\s+/)
   const partial = parts[parts.length - 1] ?? ''
   const seen = new Set<string>()
   const out: string[] = []
-  const pool = [...personalWords.map((w) => w.toLowerCase()), ...COMMON_WORDS]
+  const pool = [...personalWords.map((w) => w.toLowerCase()), ...packFor(language).commonWords]
   const take = (accept: (word: string) => boolean): void => {
     for (const word of pool) {
       if (out.length >= PREDICTION_COUNT) return

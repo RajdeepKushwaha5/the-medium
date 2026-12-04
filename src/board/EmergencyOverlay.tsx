@@ -3,14 +3,23 @@ import { useFocusTrap } from '@/app/useFocusTrap.ts'
 import { Icon } from '@/board/icons.tsx'
 import { engine } from '@/input/inputEngine.ts'
 import { useEngineSnapshot } from '@/input/useEngine.ts'
+import { installedLanguageCodes, packFor } from '@/lang/registry.ts'
 import type { Settings } from '@/settings/store.ts'
 import { speak, stopSpeaking } from '@/voice/speak.ts'
-/** What the board says aloud, in the speaker's language. It is also written on the alert. */
-export const HELP_WORDS: Record<Settings['language'], string> = {
-  en: 'Help, please. I need someone now.',
-  hi: 'मदद कीजिए। मुझे अभी किसी की ज़रूरत है।',
-}
-export const HELP_SENTENCE = 'The person using The Medium has asked for help. Please go to them now.'
+/**
+ * What the board says aloud, in the speaker's language, and the alert's title and instruction.
+ * Built from the installed language packs (language-packs spec, task 6; closes
+ * review-three-chairs E-01, where the Hindi alert's title and instruction were English). Kept as
+ * these same export names and shapes so every existing caller and test is unaffected by the move.
+ */
+/** `en` and `hi` are guaranteed keys (today's installed packs always include them), so existing
+ * dotted access like `HELP_WORDS.en` still type checks under noUncheckedIndexedAccess; any other
+ * installed pack's code is still readable through bracket access, typed as possibly absent. */
+export const HELP_WORDS: Record<string, string> & { en: string; hi: string } = Object.fromEntries(
+  installedLanguageCodes().map((code) => [code, packFor(code).emergencySentence]),
+) as Record<string, string> & { en: string; hi: string }
+/** The English alert's instruction line, kept as a named export for existing callers (R2.3). */
+export const HELP_SENTENCE = packFor('en').emergencyInstruction
 export const STOP_LABEL = "I'm here. Stop the alarm."
 /** The call for help is spoken again this often (R17.2). */
 export const REPEAT_HELP_MS = 6000
@@ -33,7 +42,7 @@ export function EmergencyOverlay({ settings }: { settings: Settings }): React.JS
     if (!snap.emergency) return
     stopRef.current?.focus()
     const say = (): void => {
-      void speak(HELP_WORDS[settings.language], { language: settings.language, voiceURI: settings.voiceURI, rate: 1 })
+      void speak(packFor(settings.language).emergencySentence, { language: settings.language, voiceURI: settings.voiceURI, rate: 1 })
     }
     say()
     const timer = window.setInterval(say, REPEAT_HELP_MS)
@@ -57,13 +66,13 @@ export function EmergencyOverlay({ settings }: { settings: Settings }): React.JS
         <Icon name="warning" size={120} />
       </span>
       <h1 id="sos-title" className="t-emergency-title">
-        HELP NEEDED
+        {packFor(settings.language).emergencyTitle}
       </h1>
-      <p id="sos-text" className="t-partner max-w-3xl">
-        {HELP_SENTENCE}
+      <p id="sos-text" lang={settings.language} className="t-partner max-w-3xl">
+        {packFor(settings.language).emergencyInstruction}
       </p>
       <p lang={settings.language} data-help-words className="t-partner max-w-3xl font-bold">
-        {HELP_WORDS[settings.language]}
+        {packFor(settings.language).emergencySentence}
       </p>
       <button ref={stopRef} type="button" onClick={() => engine.clearEmergency()} className="alert-stop mt-2 max-w-full">
         {STOP_LABEL}

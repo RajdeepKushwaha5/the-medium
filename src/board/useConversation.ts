@@ -123,7 +123,11 @@ export function useConversation(settings: Settings, speaker: SpeakerData): Conve
       void fetchAiReplies({
         heard: clean,
         history: nextHistory.slice(-HISTORY_SENT - 1, -1),
-        language: settings.language,
+        // api/suggest only prompts Gemini in English or Hindi today (shared/suggestSchema.ts
+        // SuggestLanguage); a language pack beyond those two still works fully offline (R2
+        // onwards), it just has no smart reply prompt yet, so it falls back to English there,
+        // the same way the server itself treats anything that is not 'hi' (language-packs spec).
+        language: settings.language === 'hi' ? 'hi' : 'en',
         speaker: {
           name: speaker.name,
           people: speaker.people,

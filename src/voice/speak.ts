@@ -5,17 +5,13 @@
  * listener can pause and never transcribe its own voice (echo guard).
  */
 
+import { packFor } from '@/lang/registry.ts'
 import type { Language } from '@/profile/settingsSchema.ts'
 
 export interface SpeakOptions {
   language: Language
   voiceURI: string | null
   rate: number
-}
-
-const LANG_TAGS: Record<Language, string[]> = {
-  en: ['en-IN', 'en-GB', 'en-US', 'en'],
-  hi: ['hi-IN', 'hi'],
 }
 
 let speaking = false
@@ -55,7 +51,7 @@ export function pickVoice(voices: SpeechSynthesisVoice[], language: Language, vo
   for (const pool of pools) {
     const chosen = voiceURI ? pool.find((v) => v.voiceURI === voiceURI) : undefined
     if (chosen && chosen.lang.toLowerCase().startsWith(language)) return chosen
-    for (const tag of LANG_TAGS[language]) {
+    for (const tag of packFor(language).synthesisTags) {
       const match = pool.find((v) => v.lang.toLowerCase().startsWith(tag.toLowerCase()))
       if (match) return match
     }
@@ -82,7 +78,7 @@ export function speak(text: string, opts: SpeakOptions): Promise<SpeakResult> {
     const utterance = new SpeechSynthesisUtterance(clean)
     const voice = pickVoice(synth.getVoices(), opts.language, opts.voiceURI)
     if (voice) utterance.voice = voice
-    utterance.lang = voice?.lang ?? LANG_TAGS[opts.language][0] ?? 'en-IN'
+    utterance.lang = voice?.lang ?? packFor(opts.language).synthesisTags[0] ?? 'en-IN'
     utterance.rate = opts.rate
 
     const done = (result: SpeakResult): void => {

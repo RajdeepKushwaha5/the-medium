@@ -1,4 +1,5 @@
 import { useDensityValue } from '@/app/density.ts'
+import { installedLanguageCodes, packFor } from '@/lang/registry.ts'
 import type { Language } from '@/profile/settingsSchema.ts'
 import { PHRASES, QUICK_NEED_IDS, phraseText, type Phrase } from '@/suggest/phrases.ts'
 import type { IconName } from './icons.tsx'
@@ -23,30 +24,14 @@ const NEED_ICONS: Record<NeedId, IconName> = {
  * accessible name. Whole sentences do not fit nine tiles on a 1366 by 768 screen at a size that
  * can be read from a bed (design.md section 10.1).
  */
-export const NEED_LABELS: Record<Language, Record<NeedId, string>> = {
-  en: {
-    pain: 'Pain',
-    water: 'Water',
-    toilet: 'Toilet',
-    'move-me': 'Move me',
-    'too-hot': 'Too hot',
-    'too-cold': 'Too cold',
-    yes: 'Yes',
-    no: 'No',
-    wait: 'Wait',
-  },
-  hi: {
-    pain: 'दर्द',
-    water: 'पानी',
-    toilet: 'बाथरूम',
-    'move-me': 'करवट',
-    'too-hot': 'गर्मी',
-    'too-cold': 'ठंड',
-    yes: 'हाँ',
-    no: 'नहीं',
-    wait: 'रुको',
-  },
-}
+/**
+ * Built from the installed language packs (language-packs spec, task 6), so there is one source
+ * of this text, src/lang. Kept as this same `Record<Language, Record<NeedId, string>>` shape and
+ * export name so every existing caller and test is unaffected by the move.
+ */
+export const NEED_LABELS: Record<string, Record<NeedId, string>> & { en: Record<NeedId, string>; hi: Record<NeedId, string> } = Object.fromEntries(
+  installedLanguageCodes().map((code) => [code, packFor(code).needLabels]),
+) as Record<string, Record<NeedId, string>> & { en: Record<NeedId, string>; hi: Record<NeedId, string> }
 
 /** Icon size by density: 56 px normally, smaller where the tiles are short, larger on big screens. */
 const ICON_SIZE = { roomy: 56, compact: 44, large: 72, tooSmall: 44 } as const
@@ -76,7 +61,7 @@ export function Needs({ language, speakingText = null, onChoose }: NeedsProps) {
       {needs.map((p) => {
         const id = p.id as NeedId
         const sentence = phraseText(p, language)
-        const word = NEED_LABELS[language][id]
+        const word = packFor(language).needLabels[id]
         const speaking = speakingText !== null && sentence === speakingText
         return (
           <Tile
