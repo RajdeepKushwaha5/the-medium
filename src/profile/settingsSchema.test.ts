@@ -76,11 +76,11 @@ describe('parseDeviceSettings and parseSettings', () => {
 describe('parseLanguage (language-packs R5.1: any installed pack code is valid)', () => {
   it('accepts every code the registry has installed today', () => {
     for (const code of installedLanguageCodes()) expect(parseLanguage(code)).toBe(code)
-    expect(installedLanguageCodes().sort()).toEqual(['en', 'hi'])
+    expect(installedLanguageCodes().sort()).toEqual(['bn', 'en', 'hi'])
   })
 
-  it('falls back to English for a code that is not installed, such as a future Bengali pack not added yet', () => {
-    expect(parseLanguage('bn')).toBe('en')
+  it('falls back to English for a code that is not installed, such as a future Tamil pack not added yet', () => {
+    expect(parseLanguage('ta')).toBe('en')
     expect(parseLanguage('xx')).toBe('en')
   })
 

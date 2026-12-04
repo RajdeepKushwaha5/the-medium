@@ -4,8 +4,8 @@ import { LANGUAGE_PACKS, installedLanguageCodes, packFor } from './registry.ts'
 import { validatePack, validateRegistryConsistency } from './validate.ts'
 
 describe('the registry (R5.1)', () => {
-  it('has English and Hindi installed today', () => {
-    expect(installedLanguageCodes().sort()).toEqual(['en', 'hi'])
+  it('has English, Hindi and Bengali installed today', () => {
+    expect(installedLanguageCodes().sort()).toEqual(['bn', 'en', 'hi'])
   })
 
   it('packFor returns the matching pack for an installed code', () => {

@@ -116,6 +116,8 @@ planchette/
 │   │   ├── en.test.ts           # Pins every English pack field against the pre-spec source: phrases, need labels, emergency sentence, voice tags, common words.
 │   │   ├── hi.ts                # The Hindi pack. Phrases, need labels and voice tags from the existing Hindi data; commonWords and the emergency title and instruction are new, real Hindi text marked machine drafted, needs a native speaker (fixes review-three-chairs E-01).
 │   │   ├── hi.test.ts           # Pins every pre-spec Hindi field against the source, and checks the two new fields (commonWords, emergency title and instruction) are real, non-empty Devanagari text.
+│   │   ├── bn.ts                # The Bengali pack, added with the Add a language pack hook. Every phrase, need label and emergency text is written directly (phraseText only supports en and hi), marked machine drafted, needs a native speaker. fontNote is null: no Bengali font is installed yet.
+│   │   ├── bn.test.ts           # Passes validatePack, every phrase and need label in Bengali script, non-empty emergency text, real voice tags, no font claimed, same phrase id set as every other pack.
 │   │   ├── registry.ts          # LANGUAGE_PACKS, packFor and installedLanguageCodes. Adding a language is registering its pack here (language-packs task 4).
 │   │   ├── validate.ts          # validatePack and validateRegistryConsistency: every required phrase and need id present, emergency text non-empty, phrase id sets match across packs (language-packs task 5).
 │   │   ├── validate.test.ts     # validatePack's checks against a built fixture pack (missing phrase id, missing need id, empty or whitespace emergency text) and validateRegistryConsistency across two fixture packs.

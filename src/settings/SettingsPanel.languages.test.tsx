@@ -50,12 +50,12 @@ beforeEach(() => {
 })
 
 describe('an installed pack that fails validation is never offered (R3.2)', () => {
-  it('shows only English and Hindi, not the broken "zz" pack, even though it is installed', async () => {
+  it('shows only the valid packs (English, Hindi, Bengali), not the broken "zz" pack, even though it is installed', async () => {
     const { SettingsPanel } = await import('./SettingsPanel.tsx')
     render(<SettingsPanel open onClose={vi.fn()} onRecalibrate={null} onExit={vi.fn()} />)
     const group = screen.getByRole('radiogroup', { name: 'Language' })
     const labels = within(group).getAllByRole('radio').map((r) => r.textContent)
-    expect(labels).toEqual(['EnglishSelected', 'हिन्दी'])
+    expect(labels).toEqual(['EnglishSelected', 'हिन्दी', 'বাংলা'])
     expect(labels.some((l) => l.includes('Broken'))).toBe(false)
   })
 })

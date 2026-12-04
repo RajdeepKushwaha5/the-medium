@@ -76,10 +76,10 @@ describe('every setting writes to the profile (R16, R24)', () => {
     fireEvent.click(screen.getByRole('switch', { name: /Soft chime/ }))
     expect(settings().chime).toBe(!chime)
   })
-  it('offers only English and Hindi today, by their pack display names', () => {
+  it('offers English, Hindi and Bengali today, by their pack display names', () => {
     panel()
     const group = screen.getByRole('radiogroup', { name: 'Language' })
-    expect(within(group).getAllByRole('radio').map((r) => r.textContent)).toEqual(['EnglishSelected', 'हिन्दी'])
+    expect(within(group).getAllByRole('radio').map((r) => r.textContent)).toEqual(['EnglishSelected', 'हिन्दी', 'বাংলা'])
   })
 
   it('voice speed and the language cards', () => {

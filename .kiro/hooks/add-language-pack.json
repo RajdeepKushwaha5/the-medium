@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Add a language pack",
+      "trigger": "UserPromptSubmit",
+      "description": "Manual: fires only when the user asks to add a new language pack. Scaffolds a new src/lang pack (strings, phrase bank, quick needs, emergency sentence, voice codes) following the language-packs spec, registers it, and writes its tests. Marks machine drafted phrase translations as needing a native speaker.",
+      "matcher": "(?i)add a language pack|add (a |the )?(bengali|tamil|telugu|marathi|gujarati|punjabi|urdu|kannada|malayalam|odia|assamese|[a-z]+) (language )?pack",
+      "action": {
+        "type": "agent",
+        "prompt": "The user asked to add a new language pack. Ask which language if it is not already named in their message. Then, following .kiro/specs/language-packs/design.md and src/lang/hi.ts as the template:\n1. Create src/lang/<code>.ts exporting a LanguagePack (src/lang/types.ts): displayName in the language's own script, direction, recognitionTag and synthesisTags (real BCP-47 tags for that language), a full phrases map covering every PhraseId from suggest/phrases.ts (translate the English wording from suggest/phrases.ts's Phrase.en field for each id, written directly into this pack, not derived through phraseText, since phraseText only supports en and hi), needLabels for every QuickNeedId, emergencySentence, emergencyTitle, emergencyInstruction, a short commonWords list of everyday words in that language matching suggest/predict.ts's English list in meaning, and fontNote naming a loaded font family if the script needs one (check src/app/theme.css and the @fontsource packages already installed; if none covers it, say so plainly instead of inventing a font name).\n2. Mark every phrase, need label and the emergency text with a comment: \"machine drafted, needs a native speaker\". Do not claim the translations are verified.\n3. Register the pack in src/lang/registry.ts (add the import and the registry entry; this is the only other file that changes).\n4. Write src/lang/<code>.test.ts modeled on src/lang/hi.test.ts: every phrase id and need id present (use validatePack from src/lang/validate.ts), emergencySentence and emergencyTitle non-empty, commonWords non-empty, and a check that the pack's own script characters appear in its text (pick a Unicode range for that script) so the test would fail if English text were pasted in by mistake.\n5. Ask the user to review the phrase translations before this pack is relied on for anything a speaker depends on, and tell them exactly where the \"machine drafted, needs a native speaker\" marks are.\n6. Run npx vitest run for the new test file and the existing registry tests, and report the real pass or fail count. Do not claim success without running it."
+      }
+    }
+  ]
+}
