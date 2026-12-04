@@ -1,6 +1,6 @@
 /**
  * profile.ts
- * The speaker profile: the single source of truth for everything Planchette saves on this device
+ * The speaker profile: the single source of truth for everything The Medium saves on this device
  * (speaker details, settings, phrase use counts, calibration). Saved in IndexedDB; see
  * profileStore.ts for the store and the writer, migrate.ts for the move from older versions.
  * Only src/profile touches IndexedDB or localStorage (structure.md).

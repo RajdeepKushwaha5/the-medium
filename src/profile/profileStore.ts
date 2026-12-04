@@ -1,6 +1,6 @@
 /**
  * profileStore.ts
- * The one in memory copy of everything Planchette saves, with a single debounced writer.
+ * The one in memory copy of everything The Medium saves, with a single debounced writer.
  *
  * Reads are synchronous (components render from memory). Writes go to IndexedDB, or to one
  * localStorage entry when IndexedDB fails, through one writer, so a calibration save, a settings

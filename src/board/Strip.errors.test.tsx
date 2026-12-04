@@ -13,7 +13,7 @@ vi.mock('@/input/inputEngine.ts', async () => (await import('@/test/fakeEngine.t
 vi.mock('@/input/useEngine.ts', async () => (await import('@/test/fakeEngine.ts')).useEngineModule)
 
 const css = readFileSync(resolve(process.cwd(), 'src/app/theme.css'), 'utf8')
-const RECOGNITION_ERROR = 'Microphone access was blocked, so Planchette cannot hear the conversation.'
+const RECOGNITION_ERROR = 'Microphone access was blocked, so The Medium cannot hear the conversation.'
 
 function stripWith(micError: string | null): void {
   render(

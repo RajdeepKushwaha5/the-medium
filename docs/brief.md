@@ -1,8 +1,8 @@
-# Planchette: product brief
+# The Medium: product brief
 
 ## One line
 
-A free talking board for people who cannot speak or move. It runs in the browser on any webcam: the user picks words with small head movements and blinks, Planchette listens to the conversation, suggests whole replies, and speaks the chosen one aloud.
+A free talking board for people who cannot speak or move. It runs in the browser on any webcam: the user picks words with small head movements and blinks, The Medium listens to the conversation, suggests whole replies, and speaks the chosen one aloud.
 
 ## Who it is for
 
@@ -24,10 +24,10 @@ Category: **Frankenstein**. It stitches together things that do not belong toget
 
 ## Core experience
 
-1. **Calibrate (under 30 seconds).** The caregiver opens the page, allows the camera, and the speaker follows a glowing dot to 5 points. Planchette learns the speaker's comfortable head range and natural blink length.
+1. **Calibrate (under 30 seconds).** The caregiver opens the page, allows the camera, and the speaker follows a glowing dot to 5 points. The Medium learns the speaker's comfortable head range and natural blink length.
 2. **Point.** Small head movements move the planchette across the board, smoothed so it feels steady, with the range scaled to the speaker's own movement.
 3. **Choose.** Three ways, the caregiver picks one: dwell (hold on a tile), a deliberate long blink, or a two step "glance" mode with four huge targets for users with very little control.
-4. **Listen.** When the partner speaks, Planchette transcribes it and shows it at the top of the board.
+4. **Listen.** When the partner speaks, The Medium transcribes it and shows it at the top of the board.
 5. **Suggest.** Four whole replies appear in large tiles, written in the speaker's own voice using a short profile (name, family names, likes, usual phrases). Example: partner says "Do you want the window open?", tiles show "Yes please, it is stuffy", "No, I am cold", "Only a little", "Ask me later".
 6. **Speak.** The chosen reply is spoken aloud in English or Hindi and added to the conversation history.
 7. **Spell when needed.** A letter board with word prediction for anything the suggestions miss.
@@ -44,7 +44,7 @@ Category: **Frankenstein**. It stitches together things that do not belong toget
 
 ## What "great" looks like in the demo
 
-A real conversation filmed in one take: the partner asks three questions, the speaker answers each in a few seconds using only head movements and blinks, one answer in Hindi, then triggers the emergency alert. Then a side by side: letter by letter spelling versus Planchette suggestions, words per minute counted on screen.
+A real conversation filmed in one take: the partner asks three questions, the speaker answers each in a few seconds using only head movements and blinks, one answer in Hindi, then triggers the emergency alert. Then a side by side: letter by letter spelling versus The Medium suggestions, words per minute counted on screen.
 
 ## Technology (proposed, Kiro to confirm in the design)
 

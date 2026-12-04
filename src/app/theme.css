@@ -566,6 +566,21 @@ body {
 .landing-hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; max-width: 1320px; margin: 0 auto; padding: 24px 32px; }
 .landing-text { display: flex; min-width: 0; flex-direction: column; gap: 14px; }
 .landing-dial { width: min(360px, 100%); margin: 0 auto; }
+.dial-word { margin-top: 12px; text-align: center; min-height: 1.2em; }
+.dial-word-glow { text-shadow: 0 0 18px rgb(255 210 122 / 0.6), 0 0 2px var(--color-brass-200); }
+/* Below the dial, not a board tile: a small text link sized for WCAG 2.2 AA (24 x 24 CSS px minimum), kept well above it at 44 px. */
+.dial-replay {
+  display: block;
+  margin: 10px auto 0;
+  min-height: 44px;
+  padding: 10px 18px;
+  color: var(--color-brass-300);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  border: 0;
+}
+.dial-replay:disabled { color: var(--color-disabled); text-decoration: none; cursor: default; }
 .landing-roles { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .landing-start-row { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; }
 .landing-start { min-width: 320px; min-height: 120px; flex-direction: column; gap: 2px; }

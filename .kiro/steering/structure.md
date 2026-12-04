@@ -69,6 +69,8 @@ planchette/
 │   │   ├── Tile.tsx            # Selectable tile: tones plaque, brass, lit, danger; states hovered, scanned, chosen, current, disabled; 120 px minimum; mouse, keyboard and engine selection.
 │   │   ├── icons.tsx           # 25 decorative line icons (Icon component, aria-hidden).
 │   │   ├── PlanchetteCursor.tsx # Glowing cursor moved by a transform every frame, with selection and emergency rings.
+│   │   ├── PlanchetteGlyph.tsx # The planchette's drawing (body, lens, selection ring) as a pure component, with no position, size or engine of its own. Used by PlanchetteCursor and the landing page's talking dial, so both show the same look.
+│   │   ├── PlanchetteGlyph.test.tsx # Decorative markup, ring visibility and offset from progress, paused bars, unique gradient ids per instance.
 │   │   ├── FaceLostBanner.tsx  # Banner when the face is lost or the camera stopped.
 │   │   ├── DebugOverlay.tsx    # Tuning readout. Renders only while the debug setting is on, from the snapshot src/input exports.
 │   │   ├── EmergencyOverlay.tsx # Full screen alert (design.md 5.12): 160 px stop button, alarm pulse, focus trap, alertdialog roles, call for help spoken at once and every 6 s. No data-tile-id on the stop button, so the head cursor cannot dismiss it.

@@ -11,7 +11,7 @@ export function WindowTooSmall(): React.JSX.Element {
     <main className="wood flex min-h-dvh flex-col items-center justify-center gap-8 px-6 py-8 text-center">
       <h1 className="engraved t-display-lg">Make this window larger</h1>
       <p className="t-body max-w-2xl text-parchment">
-        Planchette needs a window at least {NARROW_MIN_WIDTH} by {NARROW_MIN_HEIGHT}.{' '}
+        The Medium needs a window at least {NARROW_MIN_WIDTH} by {NARROW_MIN_HEIGHT}.{' '}
         {fullscreen.supported ? 'Press F11 or choose Full screen.' : 'Make the browser window bigger, or turn the device sideways.'}
       </p>
       {fullscreen.supported && (

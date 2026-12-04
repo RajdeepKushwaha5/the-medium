@@ -358,7 +358,7 @@ describe('caregiver tiles', () => {
   })
 
   it('shows a speech recognition error from the browser', () => {
-    listen.value = { ...listen.value, error: 'Microphone access was blocked, so Planchette cannot hear the conversation.' }
+    listen.value = { ...listen.value, error: 'Microphone access was blocked, so The Medium cannot hear the conversation.' }
     board()
     expect(document.querySelector('[data-mic-error]')?.textContent).toContain('Microphone access was blocked')
   })

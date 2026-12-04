@@ -396,7 +396,7 @@ Quadrant text uses `reply` size plus 4 px. The five caregiver tiles are `pointer
 |  For everyone who can no longer               |     (SVG 520 x 520,         ||
 |  speak.   (display-xl, 56 px, 3 lines)        |      brass letters ring,    ||
 |                                               |      planchette)            ||
-|  Planchette turns small head movements        |                             ||
+|  The Medium turns small head movements        |                             ||
 |  and blinks into whole sentences, spoken      +-----------------------------+|
 |  aloud. (body 22)                                                            |
 |                                                                              |
@@ -419,9 +419,9 @@ Source link: a brass plate link, at least 240 x 120, text "Source: <sourceLabel>
 ```
 1366 x 768
 +------------------------------------------------------------------------------+
-|                      Planchette needs your camera   (display-lg, 40)          |
+|                      The Medium needs your camera   (display-lg, 40)          |
 |                                                                              |
-|   +-----------+     Planchette watches small head movements so you can        |
+|   +-----------+     The Medium watches small head movements so you can        |
 |   |  camera   |     choose words. Nothing is recorded or sent. (body 22)       |
 |   |  glyph    |                                                                |
 |   | 160 px    |     [state card: icon, heading, cause, numbered steps]         |
@@ -506,7 +506,7 @@ Vertical scroll inside the dialog body only (`overflow-y: auto`, `tabindex=0`, `
 +------------------------------------------------------------------------------+
 |                          (warning triangle 120 px, white)                    |
 |                       HELP NEEDED   (Cinzel 700, 104 px)                     |
-|     The person using Planchette has asked for help. Please go to them now.   |
+|     The person using The Medium has asked for help. Please go to them now.   |
 |                                       (partner, 30 px, white)                |
 |              +----------------------------------------------+                |
 |              |  I'm here. Stop the alarm.  (white face,      |  600 x 160     |
@@ -518,7 +518,7 @@ Background alarm-a to alarm-b, 2 s ease-in-out. Reduced motion: alarm-a static. 
 
 ### 5.13 Window too small
 
-Wood background, `display-lg` "Make this window larger", body "Planchette needs a window at least 1024 by 720. Press F11 or choose Full screen.", one "Full screen" brass plate (320 x 120). No board is rendered.
+Wood background, `display-lg` "Make this window larger", body "The Medium needs a window at least 1024 by 720. Press F11 or choose Full screen.", one "Full screen" brass plate (320 x 120). No board is rendered.
 
 ---
 
@@ -556,13 +556,13 @@ Every visual animation in the app. All of them are gone or static under `prefers
 | 9 | Face lost banner enter (opacity) | Banner | 250 ms | ease-out | Instant |
 | 10 | Face lost dot pulse | Banner dot | 2000 ms, infinite | ease-in-out | Static |
 | 11 | Mic live dot pulse | Mic tile | 2000 ms, infinite | ease-in-out | Static calm dot |
-| 12 | Cursor opacity when frozen | Planchette | 200 ms | ease-out | Instant |
-| 13 | Cursor movement | Planchette | per frame, input filtered | One Euro filter | **Unchanged** (input filtering) |
-| 14 | Selection progress ring and tile bar | Planchette, tile | per frame, from engine | none | **Unchanged** (data) |
+| 12 | Cursor opacity when frozen | The Medium | 200 ms | ease-out | Instant |
+| 13 | Cursor movement | The Medium | per frame, input filtered | One Euro filter | **Unchanged** (input filtering) |
+| 14 | Selection progress ring and tile bar | The Medium, tile | per frame, from engine | none | **Unchanged** (data) |
 | 15 | Calibration dot enter (scale 0.8 to 1, opacity) | Each dot | 300 ms | ease-out | Instant |
 | 16 | Calibration dot halo breathe (scale 1 to 1.08) | Current dot | 2400 ms, infinite | ease-in-out | Static |
-| 17 | Hero planchette glide between letters | Landing dial | 720 ms per letter, 3 s rest | cubic-bezier(0.45, 0, 0.2, 1) | Word fully spelled, planchette resting |
-| 18 | Hero letter highlight (size, glow) | Landing dial | 300 ms | ease-out | Instant |
+| 17 | Hero planchette spells HELLO: 1 s pause, then glides to each letter (500 ms, eased curve) and dwells on it (600 ms, dwell ring fills) | Landing dial | one play: 1 s pause + 5 x (500 ms glide + 600 ms dwell) + 500 ms return, about 6.9 s; plays once, again 6 s after the first play rests, then stops for good; a Replay button plays it again | cubic-bezier(0.45, 0, 0.2, 1) for the glide; dwell ring is data, not animation (row 14) | The Medium rests on O, word line already reads HELLO, no timers started |
+| 18 | Hero letter highlight (size, glow) and confirmed letter glow (brass-200) as each one joins the word line | Landing dial | 300 ms | ease-out | Instant: letters and the word line show their final state |
 | 19 | Settings dialog enter (translateY 16 px, opacity) | Settings | 250 ms | ease-out | Instant |
 | 20 | Caret blink (scaleY 1 to 0.15, no opacity change) | Message bar | 1060 ms, infinite | steps(2, jump-none) | Solid caret |
 | 21 | Emergency background pulse alarm-a to alarm-b | Emergency overlay | 2000 ms, infinite (0.5 Hz) | ease-in-out | Static alarm-a |
@@ -795,7 +795,7 @@ Where the first design did not hold up once it was built, the code follows this 
 | 1 | Glance: highlight a quadrant, then "Return to the centre to choose" | One hold on a quadrant, as the engine already does | `createGlanceGesture` selects on a 600 ms hold. The two step version came from the first input-engine spec and was never built. The engine is out of scope for this section. |
 | 2 | Glance rest area a 96 px circle | A dashed ellipse, 28 percent of the window each way | The gesture's neutral area is an ellipse in screen fractions. The circle showed the wrong boundary. |
 | 3 | Glance strip 120 px (112 compact) | 122 px at least | Tiles of 120 px do not fit a 120 px strip that has a 1 px border each side. |
-| 4 | Planchette hidden for the mouse path | Planchette shown, native cursor hidden | A mouse chooses by dwell on the board. Without the ring the person cannot see a choice coming. It is also what a judge sees on the mouse path. |
+| 4 | The Medium hidden for the mouse path | The Medium shown, native cursor hidden | A mouse chooses by dwell on the board. Without the ring the person cannot see a choice coming. It is also what a judge sees on the mouse path. |
 | 5 | Quick needs show the whole sentence | One or two words and an icon; the sentence is spoken and is in the accessible name | "Please wait, I am still answering." at 32 px needs three lines, and an icon above it, in a 139 px tile. A word per tile reads from a bed. |
 | 6 | Mic tile shows "Listening", "Not listening", "Paused while speaking", "Mic not available here" | Short word on the tile (Listening, Off, Paused, No mic); full sentence in the name | The long forms wrap to four lines in a 120 px tile. |
 | 7 | "Finding replies" ribbon along the top edge of the reply grid | A thin shimmering bar in the gap above the grid, and the words in the strip | A ribbon over the grid covers the first line of text of the top replies, or moves the tiles when it appears. |

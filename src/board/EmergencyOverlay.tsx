@@ -10,7 +10,7 @@ export const HELP_WORDS: Record<Settings['language'], string> = {
   en: 'Help, please. I need someone now.',
   hi: 'मदद कीजिए। मुझे अभी किसी की ज़रूरत है।',
 }
-export const HELP_SENTENCE = 'The person using Planchette has asked for help. Please go to them now.'
+export const HELP_SENTENCE = 'The person using The Medium has asked for help. Please go to them now.'
 export const STOP_LABEL = "I'm here. Stop the alarm."
 /** The call for help is spoken again this often (R17.2). */
 export const REPEAT_HELP_MS = 6000

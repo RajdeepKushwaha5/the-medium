@@ -27,7 +27,7 @@ export const LANDING_FACTS: readonly LandingFact[] = [
   },
   {
     id: 'netravaad-cost',
-    text: 'Netravaad, an eye-gaze device made in India, costs Rs 1,65,000. Planchette is free and needs only a webcam.',
+    text: 'Netravaad, an eye-gaze device made in India, costs Rs 1,65,000. The Medium is free and needs only a webcam.',
     sourceLabel: 'Amrita Vishwa Vidyapeetham',
     sourceUrl: 'https://www.amrita.edu/news/amrita-vishwa-vidyapeetham-groundbreaking-technology-gives-the-ability-to-communicate-through-eye-gestures/',
   },

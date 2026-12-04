@@ -1,6 +1,6 @@
 # Requirements: board-ui
 
-Full visual redesign of Planchette: every screen and state, one coherent candlelit talking board, still fully usable with head movement, blinks, a single switch, keyboard or mouse. Readability beats spookiness every time (theme.md).
+Full visual redesign of The Medium: every screen and state, one coherent candlelit talking board, still fully usable with head movement, blinks, a single switch, keyboard or mouse. Readability beats spookiness every time (theme.md).
 
 Terms. **Speaker**: the person using the board. **Partner**: the person talking to the speaker. **Caregiver**: sets up the device. **Target**: anything the speaker can select (tile, key, button). **Plaque**: dark wood tile. **Brass plate**: brass faced tile with engraved dark text. **Strip**: the "They said" area at the top of the board. **Rail**: the two-column block of fixed tiles beside the content. **Density**: roomy, compact, or large, chosen from the viewport (design.md section 5).
 
@@ -84,7 +84,7 @@ AC
 
 ## R5. Landing page
 
-**R5.1** WHEN the app opens, THE SYSTEM SHALL show a landing page whose first viewport (no scrolling at 1366x768, 1920x1080, 1024x768) contains: what Planchette is (one sentence), who it is for (speaker, partner, caregiver, one line each), a privacy line, the talking dial illustration, and exactly one start button.
+**R5.1** WHEN the app opens, THE SYSTEM SHALL show a landing page whose first viewport (no scrolling at 1366x768, 1920x1080, 1024x768) contains: what The Medium is (one sentence), who it is for (speaker, partner, caregiver, one line each), a privacy line, the talking dial illustration, and exactly one start button.
 
 **R5.2** THE SYSTEM SHALL label the start button "Start" with the sub label "Uses your camera. Video never leaves this device.", and the button SHALL be at least 120 px tall and 320 px wide.
 

@@ -1,7 +1,7 @@
 /**
  * speak.ts
  * Thin wrapper over speechSynthesis (structure.md: components never touch the
- * browser API directly). It tracks whether Planchette is speaking so the
+ * browser API directly). It tracks whether The Medium is speaking so the
  * listener can pause and never transcribe its own voice (echo guard).
  */
 

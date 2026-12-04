@@ -1,6 +1,6 @@
 /**
  * settingsSchema.ts
- * The shape of everything Planchette saves, and the validators that turn whatever was stored
+ * The shape of everything The Medium saves, and the validators that turn whatever was stored
  * (an old version, a hand edited value, a corrupt entry) into a safe value. Every field is
  * checked on its own, so one bad value falls back to its default and never costs the rest.
  * No DOM, no storage: pure functions.

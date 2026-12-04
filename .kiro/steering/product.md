@@ -1,7 +1,7 @@
-# Product: Planchette
+# Product: The Medium
 
 ## What it is
-A free, browser-based communication board for people who cannot speak or move (ALS, brainstem stroke, cerebral palsy, locked-in syndrome). The user controls a cursor with small head movements and blinks, Planchette suggests whole replies, speaks them aloud, and falls back gracefully when the network is down.
+A free, browser-based communication board for people who cannot speak or move (ALS, brainstem stroke, cerebral palsy, locked-in syndrome). The user controls a cursor with small head movements and blinks, The Medium suggests whole replies, speaks them aloud, and falls back gracefully when the network is down.
 
 ## Users
 - **Speaker**: person with severe motor and speech impairment, the primary user of every interaction.

@@ -37,3 +37,13 @@ test('landing: reduced motion', async ({ page }) => {
   await open(page)
   await page.screenshot({ path: file(page, 'reduced-motion') })
 })
+
+test('landing: dial mid-animation, planchette on the second L', async ({ page }) => {
+  // Timeline: 1 s start pause, then 500 ms glide + 600 ms dwell per letter (H, E, L, L, O). The
+  // second L is the fourth letter (index 3): pause + 3 letters, then its own glide, then partway
+  // into its dwell so the ring reads mid-fill. The glide is a real CSS transition, so this needs
+  // real wall clock time rather than a virtual clock, which does not drive CSS transitions.
+  await open(page)
+  await page.waitForTimeout(1000 + 3 * (500 + 600) + 500 + 300)
+  await page.screenshot({ path: file(page, 'dial-second-l') })
+})

@@ -3,7 +3,7 @@
  * Transcribes the conversation partner with the Web Speech API.
  *
  * - Restarts itself when the browser ends a session after silence.
- * - Echo guard: pauses while Planchette is speaking and resumes a moment
+ * - Echo guard: pauses while The Medium is speaking and resumes a moment
  *   after, so the speaker's own replies are never heard as the partner.
  * - Reports "unsupported" cleanly (Firefox), and the board then offers a
  *   text box for the partner instead.
@@ -130,7 +130,7 @@ class PartnerListener {
     rec.onerror = (e) => {
       if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
         this.wanted = false
-        this.patch({ error: 'Microphone access was blocked, so Planchette cannot hear the conversation.' })
+        this.patch({ error: 'Microphone access was blocked, so The Medium cannot hear the conversation.' })
       } else if (e.error === 'network') {
         this.patch({ error: 'Speech recognition needs an internet connection in this browser.' })
       }

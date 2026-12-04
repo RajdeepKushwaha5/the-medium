@@ -24,7 +24,7 @@ interface ErrorCopy {
 export const ERROR_COPY: Record<CameraErrorKind, ErrorCopy> = {
   PermissionDenied: {
     heading: 'The camera is blocked',
-    cause: 'This browser is not letting Planchette use the camera.',
+    cause: 'This browser is not letting The Medium use the camera.',
   },
   NoCameraFound: {
     heading: 'No camera found',
@@ -110,12 +110,12 @@ export default function CameraPermission({
   const buttons = error === 'NoCameraFound' ? [mouse, primary, back] : [primary, mouse, back]
   return (
     <main className="wood onboard text-parchment" data-screen="camera" data-state={phase.kind === 'error' ? `error-${phase.error}` : phase.kind}>
-      <h1 className="engraved t-display-lg">Planchette needs your camera</h1>
+      <h1 className="engraved t-display-lg">The Medium needs your camera</h1>
       <div className="onboard-row">
         <CameraGlyph />
         <div className="onboard-text">
           <p className="t-body">
-            Planchette watches small head movements so you can choose words. Nothing is recorded or sent. The picture stays in this browser tab.
+            The Medium watches small head movements so you can choose words. No video is recorded or sent. The picture stays in this browser tab.
           </p>
           {phase.kind === 'asking' && (
             <div role="status" className="state-card is-calm">

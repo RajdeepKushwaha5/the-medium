@@ -17,8 +17,8 @@ const names = (): string[] => screen.getAllByRole('button').map((b) => b.textCon
 describe('CameraPermission intro (R6.1)', () => {
   it('explains the camera before the browser asks, and says nothing is uploaded', () => {
     setup([])
-    expect(screen.getByRole('heading', { level: 1, name: 'Planchette needs your camera' })).toBeTruthy()
-    expect(screen.getByText(/Nothing is recorded or sent/)).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: 'The Medium needs your camera' })).toBeTruthy()
+    expect(screen.getByText(/No video is recorded or sent/)).toBeTruthy()
     expect(screen.queryByRole('alert')).toBeNull()
     expect(screen.queryByRole('status')).toBeNull()
   })
