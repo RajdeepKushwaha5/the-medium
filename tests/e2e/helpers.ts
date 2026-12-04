@@ -80,11 +80,20 @@ function seedSettingsScript(settings: Record<string, unknown>): string {
   return `if (!sessionStorage.getItem('seeded')) { localStorage.setItem('planchette:settings:v1', ${JSON.stringify(JSON.stringify(settings))}); sessionStorage.setItem('seeded', '1') }`
 }
 
+/**
+ * Start asks for full screen (R4.5). Headless Chromium grants it, which would change the Full screen
+ * tile to Leave full screen. These tests are about the board, so the browser refuses, as many do;
+ * the app treats a refusal as nothing (R4.5).
+ */
+export const REFUSE_FULLSCREEN = `Element.prototype.requestFullscreen = function () { return Promise.reject(new TypeError('refused')) };`
+
 /** Opens the board by the mouse path (no camera). Settings are written the way an older version saved them. */
 export async function startBoardByMouse(page: Page, settings: Record<string, unknown> = {}, extraInit = ''): Promise<void> {
-  await page.addInitScript(seedSettingsScript(settings) + extraInit)
+  await page.addInitScript(REFUSE_FULLSCREEN + seedSettingsScript(settings) + extraInit)
   await page.goto('/')
-  await page.getByRole('button', { name: /mouse/i }).first().click()
+  // R5.3: one Start button on the landing page; the mouse path is on the camera screen.
+  await page.getByRole('button', { name: /^Start/ }).click()
+  await page.getByRole('button', { name: 'Use the mouse instead' }).click()
   await page.locator('[data-strip], [data-page="spell"]').first().waitFor()
   await page.evaluate(() => document.fonts.ready)
 }

@@ -171,8 +171,15 @@ describe('focus (R16.1)', () => {
     await user.click(opener)
     const dialog = screen.getByRole('dialog')
     expect(dialog.contains(document.activeElement)).toBe(true)
-    for (let i = 0; i < 80; i += 1) await user.tab()
-    expect(dialog.contains(document.activeElement)).toBe(true)
+    // From the last control, Tab wraps to the first one inside the dialog; from the first, Shift+Tab wraps to the last.
+    const items = [...dialog.querySelectorAll<HTMLElement>('button:not([disabled]), input, textarea, [tabindex="0"]')].filter((el) => el.getAttribute('tabindex') !== '-1')
+    const first = items[0]
+    const last = items[items.length - 1]
+    last?.focus()
+    await user.tab()
+    expect(document.activeElement).toBe(first)
+    await user.tab({ shift: true })
+    expect(document.activeElement).toBe(last)
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(document.activeElement).toBe(opener)

@@ -23,10 +23,9 @@ test('the display and body fonts load from this site', async ({ page }) => {
   expect(loaded.join(' ')).toContain('Atkinson Hyperlegible')
 })
 
-// R2.4. The current landing page still has 14 px text. The page is rewritten in task 27,
-// which removes this fixme.
-test.fixme('every text node on the landing page is at least 16 px (R2.4)', async ({ page }) => {
+test('every text node on the landing page is at least 16 px (R2.4)', async ({ page }) => {
   await page.goto('/')
+  await page.locator('h1').first().waitFor()
   const small = await page.evaluate(() => {
     const found: string[] = []
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)

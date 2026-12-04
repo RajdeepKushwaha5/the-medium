@@ -279,6 +279,7 @@ Tests (`CalibrationFlow.test.tsx`, fake `CalibrationSource`, fake timers):
 ## E. Settings and emergency
 
 ### Task 24: Settings controls
+**Status: Done. Notes: `ChoiceCard` is used through `ChoiceGroup`, which owns the radio semantics and arrow keys. Sizes come from CSS classes (`.ctl-card`, `.ctl-step`, `.ctl-step-btn`, `.ctl-picker`), checked by class in `controls.test.tsx`.**
 Satisfies: R16.3, R16.4, R4.1.
 - `src/settings/controls.tsx`: `ChoiceCard`, `SwitchRow`, `StepSlider`, `StepPicker`, `SectionHeader`, each at least 120 px in its smaller dimension and operable by mouse, keyboard and switch.
 Tests (`controls.test.tsx`):
@@ -289,6 +290,7 @@ Tests (`controls.test.tsx`):
 - Each control root has the `min-h-[120px]` class (or CSS variable equal to 120).
 
 ### Task 25: Settings dialog
+**Status: Done. Notes: the body scroll (`overflow-y: auto`, `overflow-x: hidden`) and the 64 px text fields are CSS classes (`.settings-body`, `.ctl-field`). Speaker fields are covered in `SettingsPanel.speaker.test.tsx`. The Playwright part stays in task 31.**
 Satisfies: R16.1, R16.2, R16.5 to R16.8, R4.2.
 - Rewrite `SettingsPanel.tsx` as a full screen dialog (design.md section 5.11) with sticky header, six sections plus Leave, text fields at 64 px, storage blocked notice, focus trap, Escape, focus return.
 Tests:
@@ -296,6 +298,7 @@ Tests:
 - Playwright (task 31): no horizontal overflow and targets at least 120 px at the five sizes for each section state.
 
 ### Task 26: Emergency overlay
+**Status: Done. Notes: the stop button size is `.alert-stop` (600 x 160) and the pulse is `.alarm-bg` (2000 ms), static alarm-a under reduced motion. Escape does not clear the alert. `Overlays.tsx` is deleted and `boundaries.raw.test.ts` checks it stays gone.**
 Satisfies: R17.1 to R17.5.
 - `EmergencyOverlay.tsx` (own file, delete from `Overlays.tsx`): layout in design.md section 5.12, 160 px stop button, icon, alarm pulse class, focus trap, alertdialog roles, speech every 6 s in the chosen language.
 - Delete `Overlays.tsx`.
@@ -308,6 +311,7 @@ Tests:
 ## F. Landing and errors
 
 ### Task 27: Landing page
+**Status: Done. Notes: `Landing` now takes one `onStart`; the mouse path is only on the camera screen (R5.3), so `App.flow.test.tsx` (stub and the mouse path test), `tests/e2e/helpers.ts` and both screenshot specs click Start, then Use the mouse instead. Assertions are unchanged. The three figures in `landingFacts.ts` are shown as written; the four unsourced figures of the old page and the "Built for real life" section are gone (design.md 5.8 lists no such section). The gap title no longer implies a figure. The source link arrow is drawn inline in `Landing.tsx`: adding it to `icons.tsx` would change the design icon count that `icons.test.tsx` asserts. The 16 px Playwright check is no longer fixme. Screenshots: `tests/screenshots/landing.shots.ts`.**
 Satisfies: R5.1 to R5.6.
 - Rewrite `Landing.tsx` per design.md section 5.8: one screen hero, one Start button (sub label), role lines, privacy line, dial, below the fold sections without a second start button. Render figures only from `src/app/landingFacts.ts`, each with its source link (R5.5, design.md section 12 question 4). Do not add figures until the product owner supplies the verified figures and URLs; the file starts empty.
 - Dial reduced motion: spelled word, resting planchette.
@@ -316,6 +320,7 @@ Tests:
 - Playwright (task 31): first viewport contains h1 and Start at the three sizes; `scrollWidth <= innerWidth`.
 
 ### Task 28: Error screens
+**Status: Done. Notes: the restart button uses the new `.plate-btn.is-tall` (320 x 160), because unlayered theme rules beat a Tailwind `min-h`. `ErrorBoundary` takes an optional `onRestart` (default: reload) since jsdom cannot spy on `location.reload`. The strip already showed recognition errors in ember on the wood-950 chip with the `mic-off` icon; `Strip.errors.test.tsx` pins that and checks Type stays enabled.**
 Satisfies: R18.1, R18.3, R18.4.
 - Restyle `ErrorBoundary.tsx` (160 px restart button).
 - Strip shows speech recognition errors (ember on wood-950 with an icon) and keeps Type available.

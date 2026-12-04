@@ -11,7 +11,7 @@ import { LANDING_FACTS, shownFacts, type LandingFact } from './landingFacts.ts'
  */
 
 export const START_SUB_LABEL = 'Uses your camera. Video never leaves this device.'
-export const PRIVACY_LINE = 'Face tracking runs in this browser. Nothing is recorded or uploaded.'
+export const PRIVACY_LINE = 'Face tracking runs in this browser. No video is recorded or uploaded.'
 export const NOT_MEDICAL = 'Planchette is a free communication aid, not a medical device.'
 
 const ROLES = [

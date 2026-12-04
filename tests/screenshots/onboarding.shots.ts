@@ -39,7 +39,7 @@ const WORKING_CAMERA = `
 async function openCameraScreen(page: Page, script: string): Promise<void> {
   await page.addInitScript(script)
   await page.goto('/')
-  await page.getByRole('button', { name: /Start with the camera/ }).first().click()
+  await page.getByRole('button', { name: /^Start/ }).click()
   await page.locator('[data-screen="camera"]').waitFor()
 }
 test('camera: intro', async ({ page }) => {

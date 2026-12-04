@@ -581,7 +581,7 @@ body {
 @media (min-width: 700px) and (max-width: 1099px) { .landing-grid.is-four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .landing-card { display: flex; flex-direction: column; gap: 14px; padding: 24px; border-radius: 24px; }
 .source-link { display: flex; min-width: 240px; min-height: 120px; align-items: center; justify-content: center; gap: 10px; padding: 12px 20px; border-radius: 18px; text-align: center; font-family: var(--font-body); font-weight: 700; font-size: var(--fs-body); line-height: 1.25; text-decoration: none; }
-.landing-footer { padding: 32px; text-align: center; border-top: 2px solid var(--color-brass-700); }
+.landing-footer { padding: 32px; text-align: center; border-top: 2px solid var(--color-brass-500); }
 /* The page dims while the face is lost or a sentence is being spoken (R13.1, R15.1). */
 .board.is-dimmed .board-dim { opacity: 0.6; }
 /* On the replies and needs pages only the tiles dim, so the tile being spoken keeps full contrast (R15.1). A lost face dims them all. */

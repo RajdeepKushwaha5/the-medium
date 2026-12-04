@@ -48,9 +48,13 @@ const SMART_REPLIES = [
 ]
 
 async function startBoard(page: Page, settings: Record<string, unknown> = {}, extraInit = ''): Promise<void> {
-  await page.addInitScript(RECOGNITION_STUB + seedSettings(settings) + extraInit)
+  // Start asks for full screen (R4.5); refuse it so the Full screen tile looks as it does in a normal window.
+  const refuseFullscreen = `Element.prototype.requestFullscreen = function () { return Promise.reject(new TypeError('refused')) };`
+  await page.addInitScript(refuseFullscreen + RECOGNITION_STUB + seedSettings(settings) + extraInit)
   await page.goto('/')
-  await page.getByRole('button', { name: /mouse/i }).first().click()
+  // R5.3: one Start button on the landing page; the mouse path is on the camera screen.
+  await page.getByRole('button', { name: /^Start/ }).click()
+  await page.getByRole('button', { name: 'Use the mouse instead' }).click()
   await page.locator('[data-strip]').waitFor()
   await page.evaluate(() => document.fonts.ready)
 }

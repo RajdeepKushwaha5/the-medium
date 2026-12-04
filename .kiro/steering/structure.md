@@ -33,10 +33,11 @@ planchette/
 │   │   └── CalibrationFlow.tsx  # Positioning preview and hints, 5-dot calibration, summary with accept or redo.
 │   │
 │   ├── settings/
-│   │   ├── SettingsPanel.tsx   # Caregiver panel: selection mode, dwell time, scan speed, language, voice, emergency trigger, speaker details.
+│   │   ├── SettingsPanel.tsx   # Full screen settings dialog (design.md 5.11): sticky header, six sections plus Leave, 64 px text fields, storage blocked notice, focus trap, Escape, focus return.
+│   │   ├── controls.tsx        # Shared controls: ChoiceGroup, ChoiceCard, SwitchRow, StepSlider, StepPicker, SectionHeader. Each at least 120 px in its smaller dimension (text fields excepted, R16.6).
 │   │   ├── store.ts            # Hooks over the profile for settings and speaker details (useSettings, useSpeaker, updateSettings, updateSpeaker). Saves nothing itself.
 │   │   ├── useListDraft.ts     # Text field state for a saved list: keeps a trailing comma while typing, saves the parsed list after a pause or on blur.
-│   │   └── *.test.tsx          # store, useListDraft, SettingsPanel speaker fields.
+│   │   └── *.test.tsx          # controls, store, useListDraft, SettingsPanel, SettingsPanel speaker fields.
 │   │
 │   ├── input/
 │   │   ├── camera.ts               # getUserMedia and CameraError classification.
@@ -70,12 +71,12 @@ planchette/
 │   │   ├── PlanchetteCursor.tsx # Glowing cursor moved by a transform every frame, with selection and emergency rings.
 │   │   ├── FaceLostBanner.tsx  # Banner when the face is lost or the camera stopped.
 │   │   ├── DebugOverlay.tsx    # Tuning readout. Renders only while the debug setting is on, from the snapshot src/input exports.
-│   │   ├── Overlays.tsx        # Emergency overlay.
+│   │   ├── EmergencyOverlay.tsx # Full screen alert (design.md 5.12): 160 px stop button, alarm pulse, focus trap, alertdialog roles, call for help spoken at once and every 6 s. No data-tile-id on the stop button, so the head cursor cannot dismiss it.
 │   │   ├── replyFont.ts        # Font step for long replies.
 │   │   ├── replySource.ts      # Which chip explains the replies: smart, switch off, no network, unavailable.
 │   │   ├── useConversation.ts  # Conversation state: partner speech, offline then AI suggestions, held swaps, speaking and failure, history, phrase usage.
 │   │   ├── useOnline.ts        # navigator.onLine as a hook.
-│   │   └── *.test.ts(x)        # Board, Strip, Rail, HistoryStrip, Replies, Needs, Spell, spellLayout, spellText, Glance, TypeDialog, Tile, icons, PlanchetteCursor, FaceLostBanner, DebugOverlay, replyFont, replySource, useConversation (and usage).
+│   │   └── *.test.ts(x)        # Board, Strip, Strip.errors, Rail, HistoryStrip, Replies, Needs, Spell, spellLayout, spellText, Glance, TypeDialog, Tile, icons, PlanchetteCursor, FaceLostBanner, DebugOverlay, EmergencyOverlay, replyFont, replySource, useConversation (and usage).
 │   │
 │   │
 │   ├── voice/
@@ -123,16 +124,24 @@ planchette/
 │   ├── e2e/
 │   │   ├── helpers.ts          # gotoState, listTargets, assertNoOverflow, collectRequests for the layout and privacy checks.
 │   │   ├── smoke.spec.ts       # Opens the app and checks the page title.
-│   │   ├── landing.spec.ts     # Landing page: same origin requests only, fonts load, 16 px text check (fixme until task 27).
-│   │   └── board.spec.ts       # The board at five sizes by the mouse path: no overflow, 120 px targets, no clipped tiles, designed tile sizes.
+│   │   ├── landing.spec.ts     # Landing page: same origin requests only, fonts load, every text node at least 16 px.
+│   │   ├── board.spec.ts       # The board at five sizes by the mouse path (Start, then Use the mouse instead): no overflow, 120 px targets, no clipped tiles, designed tile sizes.
+│   │   └── emergency.spec.ts   # Emergency overlay offline: alarm and call for help spoken at once and every 6 s, 160 px stop button, stop by click, Enter or Space, not by the head pointer or Escape, static under reduced motion.
+│   ├── harness/
+│   │   ├── calibration.html    # Dev page that mounts the real CalibrationFlow.
+│   │   └── calibration.tsx     # Scripted calibration source for the onboarding screenshots.
 │   └── screenshots/
-│       └── board.shots.ts      # Saves board screenshots for review to docs/screenshots/board/ (npm run screenshots).
+│       ├── board.shots.ts      # Board screenshots to docs/screenshots/board/ (npm run screenshots).
+│       ├── onboarding.shots.ts # Camera, loading, model error and calibration screenshots to docs/screenshots/onboarding/.
+│       ├── landing.shots.ts    # Landing first viewport, full page and reduced motion to docs/screenshots/landing/.
+│       ├── settings.shots.ts   # Every settings section to docs/screenshots/settings/.
+│       └── emergency.shots.ts  # Emergency overlay in English, Hindi and reduced motion to docs/screenshots/emergency/.
 │
 └── (root) index.html, package.json, package-lock.json, tsconfig.json, tsconfig.app.json, tsconfig.node.json,
     vite.config.ts, vitest.config.ts, playwright.config.ts, playwright.screenshots.config.ts, .env.example, .gitignore, README.md, LICENSE
 ```
 
-Not present yet: `vercel.json`, any `tests/e2e` spec for settings, emergency or calibration, and an end to end test of the onboarding flow (it has component tests and screenshots).
+Not present yet: `vercel.json`, any `tests/e2e` spec for settings or calibration, and an end to end test of the onboarding flow (it has component tests and screenshots).
 
 Vitest picks up `src/**/*.test.ts(x)`, `api/**/*.test.ts` and `shared/**/*.test.ts` (see `vitest.config.ts`). Unit tests are co-located next to the file they cover.
 
