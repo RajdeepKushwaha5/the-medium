@@ -17,12 +17,13 @@ import { EmergencyOverlay } from '@/board/EmergencyOverlay.tsx'
 import { LoadingScreen } from '@/onboarding/LoadingScreen.tsx'
 import { ModelErrorScreen } from '@/onboarding/ModelErrorScreen.tsx'
 import { FaceLostBanner } from '@/board/FaceLostBanner.tsx'
+import { Tour } from '@/tour/Tour.tsx'
 import { useDensity } from './density.ts'
 import { requestFullscreen } from './fullscreen.ts'
 import { Landing } from './Landing.tsx'
 import { WindowTooSmall } from './WindowTooSmall.tsx'
 
-type Screen = 'landing' | 'camera' | 'loading' | 'calibrate' | 'board'
+type Screen = 'landing' | 'camera' | 'loading' | 'calibrate' | 'board' | 'tour'
 
 /** What calibration may ask of the engine: pose, blinks, positioning and a preview. No camera pixels (R22). */
 const calibrationSource = createCalibrationSource(engine)
@@ -126,7 +127,9 @@ export default function App() {
     content = <WindowTooSmall />
   } else if (screen === 'landing') {
     // One Start button; the mouse path is offered on the camera screen (R5.3).
-    content = <Landing onStart={startCamera} />
+    content = <Landing onStart={startCamera} onTryTour={() => setScreen('tour')} />
+  } else if (screen === 'tour') {
+    content = <Tour onStartWithCamera={startCamera} onExit={() => setScreen('landing')} />
   } else if (screen === 'camera') {
     content = (
       <CameraPermission

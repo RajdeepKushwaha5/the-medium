@@ -597,6 +597,34 @@ body {
 .landing-card { display: flex; flex-direction: column; gap: 14px; padding: 24px; border-radius: 24px; }
 .source-link { display: flex; min-width: 240px; min-height: 120px; align-items: center; justify-content: center; gap: 10px; padding: 12px 20px; border-radius: 18px; text-align: center; font-family: var(--font-body); font-weight: 700; font-size: var(--fs-body); line-height: 1.25; text-decoration: none; }
 .landing-footer { padding: 32px; text-align: center; border-top: 2px solid var(--color-brass-500); }
+.landing-tour-link { margin: 4px 0 0; padding: 10px 0; text-align: left; }
+/*
+ * The 60 second tour (board-ui "Try it in 60 seconds"). One column: no rail, since the tour has no
+ * caregiver controls of its own, with a labelled banner above the strip so nobody mistakes
+ * recorded replies for a live board.
+ */
+.tour-board {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto var(--strip-h) minmax(0, 1fr) var(--history-h);
+}
+.tour-board .board-strip { grid-row: 2; }
+.tour-board .board-page { grid-row: 3; }
+.tour-board .board-history { grid-row: 4; }
+.tour-banner {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 2px;
+  color: var(--color-brass-300);
+}
+.tour-exit-link { min-height: 44px; padding: 6px 14px; color: var(--color-brass-300); text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; cursor: pointer; }
+.tour-end { min-height: 100dvh; overflow-y: auto; }
+.tour-end-card { display: flex; max-width: 900px; margin: 0 auto; flex-direction: column; gap: 24px; padding: 56px 32px; }
+.tour-end-actions { display: flex; flex-wrap: wrap; gap: 20px; }
+.tour-badge { padding: 6px 16px; border: 2px solid #fff; border-radius: 9999px; color: #fff; }
 /* The page dims while the face is lost or a sentence is being spoken (R13.1, R15.1). */
 .board.is-dimmed .board-dim { opacity: 0.6; }
 /* On the replies and needs pages only the tiles dim, so the tile being spoken keeps full contrast (R15.1). A lost face dims them all. */

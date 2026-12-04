@@ -21,17 +21,21 @@ const ROLES = [
   { who: 'For the caregiver', what: 'sets it up in a few minutes.' },
 ] as const
 
+export const TOUR_LABEL = 'Try it in 60 seconds, no camera needed'
+
 interface LandingProps {
   onStart: () => void
+  /** Opens the judge tour (board-ui "Try it in 60 seconds"). Optional only for older tests. */
+  onTryTour?: () => void
   /** The figures to show. Defaults to the verified list; tests pass their own. */
   facts?: readonly LandingFact[]
 }
 
-export function Landing({ onStart, facts = LANDING_FACTS }: LandingProps): React.JSX.Element {
+export function Landing({ onStart, onTryTour, facts = LANDING_FACTS }: LandingProps): React.JSX.Element {
   return (
     <div className="wood landing text-parchment">
       <main>
-        <Hero onStart={onStart} />
+        <Hero onStart={onStart} onTryTour={onTryTour} />
         <Gap facts={shownFacts(facts)} />
         <HowItWorks />
         <Privacy />
@@ -47,7 +51,7 @@ export function Landing({ onStart, facts = LANDING_FACTS }: LandingProps): React
 // Hero (first viewport)
 // ---------------------------------------------------------------------------
 
-function Hero({ onStart }: { onStart: () => void }): React.JSX.Element {
+function Hero({ onStart, onTryTour }: { onStart: () => void; onTryTour?: () => void }): React.JSX.Element {
   return (
     <section className="landing-hero" aria-labelledby="landing-title">
       <header>
@@ -73,6 +77,11 @@ function Hero({ onStart }: { onStart: () => void }): React.JSX.Element {
           </button>
           <p className="t-body max-w-sm text-parchment-muted">{PRIVACY_LINE}</p>
         </div>
+        {onTryTour && (
+          <button type="button" onClick={onTryTour} className="dial-replay t-body landing-tour-link">
+            {TOUR_LABEL}
+          </button>
+        )}
       </div>
       <div className="landing-dial">
         <TalkingDial />

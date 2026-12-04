@@ -10,6 +10,7 @@
     "test:watch": "vitest",
     "e2e": "playwright test",
     "screenshots": "playwright test -c playwright.screenshots.config.ts",
+    "measure": "vite-node scripts/run-measure.ts",
     "preview": "vite preview"
   },
   "dependencies": {
