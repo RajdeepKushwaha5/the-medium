@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Release check",
+      "trigger": "UserPromptSubmit",
+      "description": "Manual: fires only when the user's message asks to run the release check. Runs the steering doc release-checklist.md step by step: build, tests, screenshots, secret scan, dash and trademark scan, README numbers match the code. Prints a pass or fail list.",
+      "matcher": "(?i)release check|run the release checklist",
+      "action": {
+        "type": "agent",
+        "prompt": "The user asked to run the release check. Read .kiro/steering/release-checklist.md and run its steps in order, stopping to report a failure before moving to the next step if one occurs, exactly as that doc says. For each step, run the real command named in the doc (npm run build, npx vitest run, npx playwright test one process at a time, npm run screenshots) and look at the real output, do not assume a result. For the secret scan, dash scan and trademark scan, run git diff and search it for the patterns the doc names. For the README check, re-run npx vitest run, npx playwright test and npm run measure, and compare their numbers against what README.md currently states. At the end print one pass or fail line per numbered step in the checklist, each with the real evidence (the actual test count, the actual build result, what the scans found), then an overall PASS or FAIL. Do not mark a step as PASS unless you ran the real command for it in this turn."
+      }
+    }
+  ]
+}

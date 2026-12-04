@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Block dashes, the trademark, and API keys on write",
+      "trigger": "PreToolUse",
+      "description": "Blocks any file write or edit whose new text contains an em dash, an en dash, the trademark name banned in theme.md, or something that looks like a real API key, and says why. Tested directly against sample stdin for an em dash, an en dash, the trademark (mixed case), a fake API key, and clean text: see docs/kiro-journal.md.",
+      "matcher": "fs_write|str_replace",
+      "action": {
+        "type": "command",
+        "command": "[Console]::InputEncoding = [System.Text.Encoding]::UTF8\n$inputText = [Console]::In.ReadToEnd()\ntry { $data = $inputText | ConvertFrom-Json } catch { exit 0 }\n$text = \"\"\nif ($data.tool_input.text) { $text += $data.tool_input.text }\nif ($data.tool_input.newStr) { $text += $data.tool_input.newStr }\nif ($text -eq \"\") { exit 0 }\n$reasons = @()\nif ($text -match [char]0x2014) { $reasons += \"contains an em dash (U+2014)\" }\nif ($text -match [char]0x2013) { $reasons += \"contains an en dash (U+2013)\" }\nif ($text -match \"(?i)ouija\") { $reasons += \"contains the trademark name banned in theme.md\" }\n$keyPattern = '(?i)(api[_-]?key|secret[_-]?key|access[_-]?token)\\s*[:=]\\s*.?(sk-|AIza|ghp_|AKIA)[A-Za-z0-9_\\-]{10,}'\nif ($text -match $keyPattern) { $reasons += \"looks like a real API key or access token\" }\nif ($reasons.Count -gt 0) {\n  [Console]::Error.WriteLine(\"Write blocked: \" + ($reasons -join \"; \") + \". Fix the text and try again.\")\n  exit 2\n}\nexit 0",
+        "timeout": 15
+      }
+    }
+  ]
+}
