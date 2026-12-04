@@ -1,0 +1,55 @@
+{
+  "note": "Ten everyday questions a partner might ask, each with 2 or 3 acceptable answers, written before running any measurement script. Honesty note: by the time this file was written, the phrase bank (src/suggest/phrases.ts) and the ranking code (src/suggest/ranking.ts) had already been read and partly written in this same project, while building the tour and the suggestion pipeline. These questions were written from everyday judgement, not picked to flatter or defeat that bank, but a reader should know the two were not strictly independent.",
+  "exchanges": [
+    {
+      "id": "tea-or-window",
+      "question": "Would you like some tea, or shall I open the window?",
+      "acceptableAnswers": ["Tea, please.", "Open the window, please.", "Neither, thank you."]
+    },
+    {
+      "id": "slept-well",
+      "question": "How did you sleep last night?",
+      "acceptableAnswers": ["I slept well, thank you.", "Not very well.", "I am tired."]
+    },
+    {
+      "id": "pain-check",
+      "question": "Are you in any pain right now?",
+      "acceptableAnswers": ["Yes, I am in pain.", "No, I am fine."]
+    },
+    {
+      "id": "hungry",
+      "question": "Are you hungry? Shall I bring you something to eat?",
+      "acceptableAnswers": ["Yes, please.", "No, thank you.", "I am hungry."]
+    },
+    {
+      "id": "too-warm",
+      "question": "Is it too warm in here for you?",
+      "acceptableAnswers": ["Yes, I am too hot.", "No, I am fine."]
+    },
+    {
+      "id": "watch-tv",
+      "question": "Would you like to watch some TV?",
+      "acceptableAnswers": ["Yes, please.", "No, not right now."]
+    },
+    {
+      "id": "toilet-check",
+      "question": "Do you need the toilet?",
+      "acceptableAnswers": ["Yes, I need the toilet.", "No, I am fine."]
+    },
+    {
+      "id": "visitor",
+      "question": "Your daughter is calling at six. What should I tell her?",
+      "acceptableAnswers": ["Tell her I love her.", "Ask her to call later."]
+    },
+    {
+      "id": "medicine-time",
+      "question": "Is it time for your medicine?",
+      "acceptableAnswers": ["Yes.", "No, not yet."]
+    },
+    {
+      "id": "how-feeling",
+      "question": "How are you feeling today?",
+      "acceptableAnswers": ["I am feeling good today.", "I am tired.", "I am okay."]
+    }
+  ]
+}
