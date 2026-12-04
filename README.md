@@ -9,7 +9,7 @@
 A free talking board in the browser for people who understand every word but cannot speak or move.<br>
 Small head movements and blinks choose whole sentences, and The Medium speaks them aloud.
 
-[**Watch the demo**](https://youtu.be/s46qHE9-ziM) · [How it works](#how-it-works) · [Built with Kiro](#built-with-kiro) · [Run it](#run-it-locally)
+[**Try it live**](https://the-medium.vercel.app) · [**Watch the demo**](https://youtu.be/s46qHE9-ziM) · [How it works](#how-it-works) · [Built with Kiro](#built-with-kiro) · [Run it](#run-it-locally)
 
 <sub>Kiroween 2026 · Frankenstein category · React, MediaPipe and Gemini, stitched into one board</sub>
 
@@ -196,6 +196,8 @@ The steering, all three specs, the hooks, the reviewer agent and the board-ui re
 | **Boundaries** | Tests fail if the camera, storage or network is used outside its module |
 
 ## Run it locally
+
+The live app is at **[the-medium.vercel.app](https://the-medium.vercel.app)** (Chrome or Edge, with a webcam; or choose "Use the mouse instead"). To run your own copy:
 
 ```bash
 git clone https://github.com/RajdeepKushwaha5/the-medium.git
