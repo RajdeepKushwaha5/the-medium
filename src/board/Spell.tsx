@@ -18,6 +18,12 @@ interface SpellProps {
   /** Speak the message. The board clears it and returns to the replies. */
   onSpeak: (text: string) => void
   onBack: () => void
+  /**
+   * Raises the emergency alert. The letter board (and its symbols page) are the one part of the
+   * board where no other Call for help tile is reachable: the mouse and switch sources have no
+   * gaze based emergency gesture, and this page has no rail (review-three-chairs O-01... B-01).
+   */
+  onHelp: () => void
 }
 
 function place(slot: Slot): CSSProperties {
@@ -29,7 +35,7 @@ function place(slot: Slot): CSSProperties {
  * more the grid is 10 columns by 4 rows, below that 7 by 5, so every key is 120 px or more.
  * More opens a page with the marks and Clear.
  */
-export function Spell({ className = 'wood', message, onMessage, personalWords, onSpeak, onBack }: SpellProps) {
+export function Spell({ className = 'wood', message, onMessage, personalWords, onSpeak, onBack, onHelp }: SpellProps) {
   const { width } = useViewportSize()
   const layout = useMemo(() => spellLayoutForWidth(width), [width])
   const [symbols, setSymbols] = useState(false)
@@ -53,7 +59,7 @@ export function Spell({ className = 'wood', message, onMessage, personalWords, o
     return (
       <div className={`board board-spell ${className}`} data-page="spell-symbols">
         {bar}
-        <div className="spell-grid" style={{ '--cols': 3, '--rows': 2 } as CSSProperties}>
+        <div className="spell-grid" style={{ '--cols': 4, '--rows': 2 } as CSSProperties}>
           {SYMBOL_KEYS.map((k) => (
             <Tile key={k.id} id={k.id} tone="brass" className="tile-key" onSelect={() => onMessage(addMark(message, k.append))}>
               <span className="t-key-letter">{k.label}</span>
@@ -64,6 +70,9 @@ export function Spell({ className = 'wood', message, onMessage, personalWords, o
           </Tile>
           <Tile id="sym-back" tone="brass" className="tile-key" onSelect={() => setSymbols(false)}>
             <span className="t-key-label">Back</span>
+          </Tile>
+          <Tile id="sym-help" tone="danger" className="tile-key" onSelect={onHelp}>
+            <span className="t-key-label">Call for help</span>
           </Tile>
         </div>
       </div>

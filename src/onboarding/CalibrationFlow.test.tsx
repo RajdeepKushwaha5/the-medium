@@ -229,7 +229,7 @@ describe('summary (R7.6, R7.7, R7.8)', () => {
     expect(profile.saveCalibration).toHaveBeenCalledTimes(1)
     expect(onComplete).toHaveBeenCalledTimes(1)
   })
-  it('not usable: Accept is disabled, the alert says what to do, Redo comes first', async () => {
+  it('not usable: the alert says what to do, Redo comes first, and Accept anyway still proceeds (review-three-chairs O-01)', async () => {
     const { source, pose } = fakeSource()
     const onComplete = vi.fn()
     render(<CalibrationFlow source={source} onComplete={onComplete} />)
@@ -243,11 +243,16 @@ describe('summary (R7.6, R7.7, R7.8)', () => {
       { yaw: 1.9, pitch: 2.4 },
     ])
     expect(screen.getByRole('alert').textContent).toBe(TOO_SMALL_VERDICT)
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Redo', 'Accept and start'])
-    expect((screen.getByRole('button', { name: 'Accept and start' }) as HTMLButtonElement).disabled).toBe(true)
-    fireEvent.click(screen.getByRole('button', { name: 'Accept and start' }))
-    expect(onComplete).not.toHaveBeenCalled()
-    expect(profile.saveCalibration).not.toHaveBeenCalled()
+    // The speaker this range came from is exactly who must not be left with no way forward
+    // (review-three-chairs O-01): Accept anyway is enabled, not disabled, and still saves and completes.
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Redo', 'Use this range anyway'])
+    const acceptAnyway = screen.getByRole('button', { name: 'Use this range anyway' }) as HTMLButtonElement
+    expect(acceptAnyway.disabled).toBe(false)
+    await act(async () => {
+      fireEvent.click(acceptAnyway)
+    })
+    expect(profile.saveCalibration).toHaveBeenCalledTimes(1)
+    expect(onComplete).toHaveBeenCalledTimes(1)
   })
   it('Redo returns to dot 1 with every recording discarded', async () => {
     const { source, pose } = fakeSource()

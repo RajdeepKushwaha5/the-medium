@@ -1,5 +1,6 @@
 ---
-inclusion: always
+inclusion: fileMatch
+fileMatchPattern: 'src/**/*.{css,tsx}'
 ---
 
 # Theme: candlelit talking board

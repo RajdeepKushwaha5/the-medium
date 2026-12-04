@@ -43,7 +43,9 @@ export const FACE_LOST_TEXT = "I can't see your face. Please look at the screen.
 export const DOT_HINT_TEXT = 'Turn a little further toward the dot.'
 export const DOT_INSTRUCTION = 'Turn your head toward the glowing dot and hold still'
 export const READY_VERDICT = 'Ready. The board will follow your head comfortably.'
-export const TOO_SMALL_VERDICT = 'The movement was too small to steer with. Turn a little further toward each dot.'
+export const TOO_SMALL_VERDICT = 'The movement was too small to steer with. Turn a little further toward each dot, or use this small range as it is.'
+export const ACCEPT_SMALL_RANGE_LABEL = 'Use this range anyway'
+export const ACCEPT_SMALL_RANGE_HINT = 'The board will still work, scaled to this smaller movement. Glance and switch mode, in Settings, also need only a small movement or one press.'
 // ---------------------------------------------------------------------------
 // Props
 // ---------------------------------------------------------------------------
@@ -370,12 +372,12 @@ export default function CalibrationFlow({ source, onComplete, onSkip }: Props): 
   // ---------------------------------------------------------------------------
   if (step === 'summary' && result) {
     const accept = (
-      <button key="accept" type="button" autoFocus={usable} disabled={!usable} className="plate-btn brass" style={{ minWidth: 320 }} onClick={() => void handleAccept()}>
-        Accept and start
+      <button key="accept" type="button" autoFocus={usable} className="plate-btn brass" style={{ minWidth: 320 }} onClick={() => void handleAccept()}>
+        {usable ? 'Accept and start' : ACCEPT_SMALL_RANGE_LABEL}
       </button>
     )
     const redo = (
-      <button key="redo" type="button" autoFocus={!usable} className={`plate-btn ${usable ? 'plaque' : 'lit'} is-narrow`} onClick={() => resetRun('dot')}>
+      <button key="redo" type="button" autoFocus={!usable} className="plate-btn plaque is-narrow" onClick={() => resetRun('dot')}>
         Redo
       </button>
     )
@@ -385,16 +387,21 @@ export default function CalibrationFlow({ source, onComplete, onSkip }: Props): 
           <span aria-hidden className="inline-flex size-16 items-center justify-center rounded-full bg-brass-300 text-wood-900">
             <Icon name={usable ? 'check' : 'warning'} size={36} />
           </span>
-          <h1 className="engraved t-display-lg">{usable ? 'Calibrated' : 'Let us try that again'}</h1>
+          <h1 className="engraved t-display-lg">{usable ? 'Calibrated' : 'A small range was recorded'}</h1>
         </div>
         {usable ? (
           <p className="t-body" data-verdict>
             {READY_VERDICT}
           </p>
         ) : (
-          <p role="alert" className="panel-alert t-body max-w-2xl" data-verdict>
-            {TOO_SMALL_VERDICT}
-          </p>
+          <>
+            <p role="alert" className="panel-alert t-body max-w-2xl" data-verdict>
+              {TOO_SMALL_VERDICT}
+            </p>
+            <p className="t-body max-w-2xl" data-small-range-hint>
+              {ACCEPT_SMALL_RANGE_HINT}
+            </p>
+          </>
         )}
         <div className="onboard-row" style={{ gap: 32 }}>
           <PointsDiagram dots={dotPoses} />

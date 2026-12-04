@@ -12,9 +12,9 @@ function setWidth(width: number): void {
 }
 
 /** The board keeps the message; this does the same for the test. */
-function Harness({ onSpeak = vi.fn(), onBack = vi.fn(), words = [] as string[], start = '' }) {
+function Harness({ onSpeak = vi.fn(), onBack = vi.fn(), onHelp = vi.fn(), words = [] as string[], start = '' }) {
   const [message, setMessage] = useState(start)
-  return <Spell message={message} onMessage={setMessage} personalWords={words} onSpeak={onSpeak} onBack={onBack} />
+  return <Spell message={message} onMessage={setMessage} personalWords={words} onSpeak={onSpeak} onBack={onBack} onHelp={onHelp} />
 }
 
 const key = (id: string): HTMLElement => document.querySelector(`[data-tile-id="${id}"]`) as HTMLElement
@@ -141,12 +141,20 @@ describe('Speak and Back (R11.4, R11.6)', () => {
 })
 
 describe('the symbols page behind More (R11.5)', () => {
-  it('opens a six key page with Back', () => {
+  it('opens a seven key page with Back and Call for help', () => {
     render(<Harness start="how are you" />)
     fireEvent.click(key('key-more'))
     expect(document.querySelector('[data-page="spell-symbols"]')).not.toBeNull()
-    expect(['sym-question', 'sym-period', 'sym-comma', 'sym-exclaim', 'key-clear', 'sym-back'].map((id) => key(id) !== null)).toEqual([true, true, true, true, true, true])
-    expect(document.querySelectorAll('[data-tile-id]')).toHaveLength(6)
+    expect(['sym-question', 'sym-period', 'sym-comma', 'sym-exclaim', 'key-clear', 'sym-back', 'sym-help'].map((id) => key(id) !== null)).toEqual([true, true, true, true, true, true, true])
+    expect(document.querySelectorAll('[data-tile-id]')).toHaveLength(7)
+  })
+
+  it('Call for help raises the emergency alert (review-three-chairs B-01: the letter board had no emergency path)', () => {
+    const onHelp = vi.fn()
+    render(<Harness start="how are you" onHelp={onHelp} />)
+    fireEvent.click(key('key-more'))
+    fireEvent.click(key('sym-help'))
+    expect(onHelp).toHaveBeenCalledTimes(1)
   })
 
   it('adds a mark after the last word', () => {

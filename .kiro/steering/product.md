@@ -1,3 +1,7 @@
+---
+inclusion: always
+---
+
 # Product: The Medium
 
 ## What it is
