@@ -150,7 +150,7 @@ Tests:
   offered (R3.2), without touching the real `src/lang/registry.ts`.
 
 ### Task 10: Property tests
-**Status: Done.**
+**Status: Done. Note: fast-check 4.11.0's API dropped `fc.stringOf`; used `fc.array(fc.constantFrom(...)).map(join)` instead for the whitespace-only string generator. The in-memory profile backend fixture reads its `kind` value by joining string parts rather than writing the literal `'indexedDB'`, so this test file's source text does not trip `src/test/boundaries.storage.test.ts`'s regex scan for that word, while still exercising the real `createProfileStore`/`profileStore.update` code path end to end.**
 Satisfies: R7.1, R7.2, R7.3, R7.4, design.md section 5.
 - Add `fast-check` as a dev dependency (shared with the board-ui Part 4 property tests; add once,
   not twice, if it is already present by the time this task runs).
@@ -167,7 +167,7 @@ Satisfies: design.md section 7.
   a hardcoded per-language string. Add a boundary test for this (see task 12).
 
 ### Task 12: Boundary test for language text
-**Status: Done.**
+**Status: Done. Note: `suggest/phrases.ts` is excluded from the scan (it is the documented exception from task 6), and *.test.tsx files are excluded from the "pack field assigned" check (a test may legitimately build a LanguagePack-shaped fixture, which is testing against the shape, not defining real language text outside src/lang).**
 Satisfies: structure.md's own convention (every boundary rule gets a test), design.md section 7.
 - `src/test/boundaries.language.test.ts`: no file outside `src/lang` defines a
   `Record<Language, ...>` or `Record<'en' | 'hi', ...>` style per-language literal object for

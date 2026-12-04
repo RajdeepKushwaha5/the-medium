@@ -118,8 +118,9 @@ planchette/
 │   │   ├── hi.test.ts           # Pins every pre-spec Hindi field against the source, and checks the two new fields (commonWords, emergency title and instruction) are real, non-empty Devanagari text.
 │   │   ├── registry.ts          # LANGUAGE_PACKS, packFor and installedLanguageCodes. Adding a language is registering its pack here (language-packs task 4).
 │   │   ├── validate.ts          # validatePack and validateRegistryConsistency: every required phrase and need id present, emergency text non-empty, phrase id sets match across packs (language-packs task 5).
+│   │   ├── validate.test.ts     # validatePack's checks against a built fixture pack (missing phrase id, missing need id, empty or whitespace emergency text) and validateRegistryConsistency across two fixture packs.
 │   │   ├── registry.test.ts     # installedLanguageCodes, packFor's fallback, and that the real English and Hindi packs pass validatePack and validateRegistryConsistency: the build time check from R1.2.
-│   │   └── validate.test.ts     # validatePack's checks against a built fixture pack (missing phrase id, missing need id, empty or whitespace emergency text) and validateRegistryConsistency across two fixture packs.
+│   │   └── registry.property.test.ts # fast-check properties (200+ runs each, language-packs R7): every required key present, emergency text never empty, a language switch loses no profile field (against the real profileStore), phrase id sets match across every installed pack.
 │   │
 │   ├── tour/
 │   │   ├── script.ts           # The 60 second tour's fixed script: three partner questions and four recorded replies each. Pure data, no imports.
@@ -135,6 +136,7 @@ planchette/
 │       ├── boundaries.input.test.ts   # No camera pixels, stream or MediaPipe outside src/input.
 │       ├── boundaries.raw.test.ts     # No raw sensor data outside src/input.
 │       ├── boundaries.storage.test.ts # No localStorage or IndexedDB outside src/profile, one SpeakerProfile.
+│       ├── boundaries.language.test.ts # No hardcoded per-language `{ en: ..., hi: ... }` record outside src/lang (suggest/phrases.ts excepted, see structure.md), and the rewired files read through packFor.
 │       └── smoke.test.tsx      # Checks that component tests render, click and clean up.
 │
 ├── public/
@@ -189,6 +191,7 @@ Vitest picks up `src/**/*.test.ts(x)`, `api/**/*.test.ts` and `shared/**/*.test.
 - **`src/safety`** is standalone: no imports, no network, no dependency on `src/suggest`.
 - **`src/profile`** is the single source of truth for persisted user data. Only it touches IndexedDB and localStorage.
 - **`src/settings`** and **`src/onboarding`** are caregiver facing. They write to `src/profile` and do not own data.
+- **`src/lang`** is the single source of per-language text: the phrase bank's wording, quick need labels, the emergency alert's sentence and title, speech recognition and synthesis tags, and word prediction's common word list. Nothing outside `src/lang` defines a hardcoded per-language string (language-packs spec). `suggest/phrases.ts`'s `phraseText` is the one exception: `src/lang/en.ts` and `src/lang/hi.ts` build their `phrases` field by calling it, so it stays a direct field read rather than routing through the registry, which would be circular.
 - **`api/`** is isolated from `src/`. It imports only from `shared/`.
 - **`shared/`** holds the browser and server contract. No DOM, no Node APIs.
 
@@ -203,6 +206,7 @@ Holding:
 - Camera pixels and the camera stream stay inside `src/input`. The calibration screen gets brightness and a live preview through `input/calibrationSource.ts` (`attachPreview`, `getPositioning`), and the engine's video element is private. Enforced by `src/test/boundaries.input.test.ts`.
 - Raw sensor data stays inside `src/input`. The debug overlay in `board/DebugOverlay.tsx` reads the display ready snapshot from `input/useDebug.ts` and mounts only while the debug setting is on. Enforced by `src/test/boundaries.raw.test.ts`.
 - `src/profile` is the single source of persisted data: settings, speaker details, phrase use counts and calibration are one version 2 record, with a verified migration from the old localStorage keys. `SpeakerProfile` is defined once, and nothing outside `src/profile` uses localStorage or IndexedDB. Enforced by `src/test/boundaries.storage.test.ts`.
+- Language text lives only in `src/lang`: `suggest/phrases.ts`, `board/Needs.tsx`, `board/EmergencyOverlay.tsx`, `voice/listen.ts`, `voice/speak.ts` and `suggest/predict.ts` all read their language specific text through `packFor()` (or, for `phraseText`, the one non-circular exception noted above) instead of keeping their own `en`/`hi` object. Enforced by `src/test/boundaries.language.test.ts`.
 
 Broken: none.
 
